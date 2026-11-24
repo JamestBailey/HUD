@@ -217,7 +217,7 @@ textarea:focus,input:focus{border-color:var(--gold)}
 @media(max-width:700px){
   body{padding:calc(14px + env(safe-area-inset-top)) 12px calc(86px + env(safe-area-inset-bottom))}
   .tabs{position:fixed;left:10px;right:10px;bottom:calc(10px + env(safe-area-inset-bottom));width:auto;z-index:5;justify-content:space-around;box-shadow:0 10px 30px rgba(0,0,0,.5);background:rgba(22,24,27,.94);backdrop-filter:blur(10px)}
-  .tabs button{flex-direction:column;gap:2px;padding:7px 10px;font-size:11px;flex:1}
+  .tabs button{flex-direction:column;gap:2px;padding:7px 4px;font-size:11px;flex:1;min-width:0}
   .tabs .ti{font-size:15px}
   header .eyebrow{display:none}
   header{flex-direction:row;align-items:center;flex-wrap:nowrap;gap:10px;padding-bottom:12px}header>div:first-child{flex:1;min-width:0}
@@ -629,6 +629,40 @@ h1{font-weight:700;letter-spacing:-.03em}
 .rms{display:flex;gap:12px;align-items:center;padding:9px 10px;margin:2px -10px;border-radius:14px;position:relative;isolation:isolate;overflow:hidden;transition:box-shadow .3s}
 .rms .ri{font-size:14px;font-weight:600}.rms .rd{font-size:12px;color:var(--muted);margin-top:2px}.rms.done .ri{color:var(--lav)}
 .rms .wtick{border-color:var(--line2)}.rms .wtick.on{border-color:var(--lav)}
+/* tournament reviews (Reviews tab · 90 System/Data/tournament_reviews.json) */
+.tr-top{display:flex;justify-content:space-between;align-items:flex-start;gap:16px;flex-wrap:wrap}
+.tr-ev{font-size:22px;font-weight:600;letter-spacing:-.02em;line-height:1.2}
+.tr-sub{color:var(--muted);font-size:13px;margin-top:3px}
+.tr-head{font-size:15px;line-height:1.5;color:#d6d3cc;margin-top:12px;max-width:900px}
+.tr-kpis{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px;margin-top:16px}
+.tr-k{background:var(--panel2);border-radius:14px;padding:12px 14px}
+.tr-k span{display:block;font-size:10.5px;font-weight:700;letter-spacing:.1em;text-transform:uppercase;color:var(--faint)}
+.tr-k b{display:block;font-size:22px;font-weight:600;letter-spacing:-.02em;margin-top:2px;font-variant-numeric:tabular-nums}
+.tr-k small{font-size:12px;color:var(--muted)}
+.tr-sec{font-size:11px;letter-spacing:.16em;text-transform:uppercase;color:var(--muted);font-weight:600;margin:22px 0 10px}
+.tr-areas{display:grid;gap:8px}
+.tr-a{display:grid;grid-template-columns:1fr auto auto auto 18px;gap:14px;align-items:center;width:100%;text-align:left;font:inherit;color:var(--text);background:var(--panel2);border:1px solid transparent;border-radius:14px;padding:12px 14px;cursor:pointer;min-height:44px;transition:border-color .15s,transform .1s ease-out}
+.tr-a:active{transform:scale(.99)}.tr-a.on{border-color:var(--line2);background:#2a2a2a}
+.tr-a .al{font-weight:600}.tr-a .av{font-size:17px;font-weight:600;font-variant-numeric:tabular-nums;min-width:58px;text-align:right}
+.tr-a .ad{font-size:12.5px;font-weight:600;font-variant-numeric:tabular-nums;min-width:74px;text-align:right}.tr-a .at{font-size:12px;color:var(--faint);min-width:78px;text-align:right}
+.tr-a .chev{color:var(--faint);transition:transform .2s}.tr-a.on .chev{transform:rotate(90deg)}
+.up{color:var(--green)}.down{color:var(--red)}
+.tr-st{display:grid;grid-template-columns:1fr auto auto;gap:4px 18px;background:var(--bg);border:1px solid var(--line);border-radius:12px;padding:10px 14px;margin:-2px 0 4px;font-size:13px;font-variant-numeric:tabular-nums}
+.tr-st .h{font-size:10.5px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:var(--faint)}.tr-st .r{text-align:right}.tr-st .m{color:var(--muted)}
+.tr-leak{border-left:3px solid var(--red);background:rgba(224,112,92,.09);border-radius:0 12px 12px 0;padding:10px 14px;margin-bottom:8px;font-size:14px;line-height:1.45}
+.tr-leak b{display:block}
+.tr-tbl{width:100%;border-collapse:collapse;font-size:13px;font-variant-numeric:tabular-nums}
+.tr-tbl th{font-size:10.5px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:var(--faint);text-align:right;padding:6px 8px;border-bottom:1px solid var(--line)}
+.tr-tbl th:first-child,.tr-tbl td:first-child{text-align:left}
+.tr-tbl td{padding:8px;text-align:right;border-bottom:1px solid var(--line)}.tr-tbl tr.cur td{font-weight:600;background:rgba(255,184,107,.06)}
+.tr-tbl td .dt{display:block;font-size:11px;color:var(--faint);font-weight:400}
+.tr-notes{background:var(--panel2);border-radius:14px;padding:12px 14px;font-size:14px;line-height:1.55;color:#d6d3cc;white-space:pre-line}
+.tr-f{display:flex;justify-content:space-between;align-items:center;gap:14px;border-left:3px solid var(--lav);background:rgba(143,209,158,.08);border-radius:0 12px 12px 0;padding:10px 14px;margin-bottom:8px}
+.tr-f b{display:block;font-size:14px}.tr-f div div{font-size:13px;color:var(--muted);margin-top:2px}
+.tr-f .btn{flex:none;min-height:40px}.tr-f .btn.in{border-color:var(--lav);color:var(--lav)}.tr-f .btn:active{transform:scale(.97)}
+.tr-f .done{flex:none;font-size:12px;color:var(--faint)}
+@media(max-width:700px){.tr-kpis{grid-template-columns:repeat(2,minmax(0,1fr))}.tr-a{grid-template-columns:1fr auto auto 14px;gap:10px}.tr-a .at{display:none}.tr-tbl{font-size:12px}.tr-tbl td,.tr-tbl th{padding:6px 4px}.tr-f{flex-direction:column;align-items:stretch}}
+@media(prefers-reduced-motion:reduce){.tr-a,.tr-a .chev{transition:none}.tr-a:active{transform:none}}
 /* week in review */
 .rvhead{font-size:18px;font-weight:700;line-height:1.4;letter-spacing:-.01em;max-width:900px}
 .rvchange{margin:14px 0;background:#2a1f12;border:1px solid var(--gold);border-radius:16px;padding:12px 16px;font-size:14px;line-height:1.45}
@@ -743,6 +777,7 @@ h1{font-weight:700;letter-spacing:-.03em}
     <button data-tab="today" class="on"><span class="ti">◉</span>Today</button>
     <button data-tab="week"><span class="ti">▦</span>Week</button>
     <button data-tab="golf"><span class="ti">⚑</span>Golf</button>
+    <button data-tab="reviews"><span class="ti">✎</span>Reviews</button>
     <button data-tab="prep"><span class="ti">✈</span>Prep</button>
     <button data-tab="gym"><span class="ti">◆</span>Gym</button>
     <button data-tab="money"><span class="ti">£</span>Money</button>
@@ -778,6 +813,12 @@ h1{font-weight:700;letter-spacing:-.03em}
   <main class="panel" id="p-golf">
     <div class="grid">
       <section class="card c12"><div class="ch"><span class="ct">Golf review · strokes gained</span><span class="cm" id="grMeta"></span></div><div id="greview"><div class="empty">Loading your scoring…</div></div></section>
+    </div>
+  </main>
+
+  <main class="panel" id="p-reviews">
+    <div class="grid">
+      <section class="card c12"><div class="ch"><span class="ct">Tournament review</span><span class="cm" id="trMeta2"></span></div><div id="treview"><div class="empty">Loading…</div></div></section>
     </div>
   </main>
 
@@ -898,6 +939,7 @@ const PATHS={
   dresults:"90 System/Data/drill_results.json",
   plan:"90 System/Data/plan.json",
   rounds:"90 System/Data/rounds.json",
+  treviews:"90 System/Data/tournament_reviews.json",
   comps:"10 Golf/Competitions/Schedule.md",
   inbox:"00 Inbox"
 };
@@ -1796,7 +1838,8 @@ async function refresh(){
     safe(loadPlan,renderPlan,"plan","today's plan"),
     safe(loadComps,renderComps,"event","the competition schedule"),
     safe(loadGym,renderGym,"gStart","your gym notes"),
-    safe(loadReview,renderReview,"review","the weekly review")]);
+    safe(loadReview,renderReview,"review","the weekly review"),
+    safe(loadTReviews,renderTReviews,"treview","the tournament reviews")]);
   if(G.hist)try{gRenderStart()}catch(e){}
   try{bootDataReady()}catch(e){}
 }
@@ -2487,6 +2530,54 @@ function renderReview(j){REVIEWS=(j&&j.reviews||[]).slice().sort((a,b)=>a.week_s
     ${r.change?`<div class="rvchange"><span>One change for ${RVSEL===0?"this":"the next"} week</span><b>${esc(r.change.what||"")}</b>${r.change.why?`<div>${esc(r.change.why)}</div>`:""}</div>`:""}
     <div class="note">${fmtDay(ws)} – ${fmtDay(we)} · written ${r.written?esc(String(r.written).replace("T"," ").slice(0,16)):""} by the Sunday planning run · full note in <i>10 Golf → Planning → Weekly Reviews</i></div>`;
   if($("rvSel"))$("rvSel").onchange=e=>{RVSEL=+e.target.value;renderReview({reviews:REVIEWS})}}
+
+/* ============ Tournament reviews (Reviews tab) — 90 System/Data/tournament_reviews.json, written by Claude ("Review <event>") ============ */
+let TR={list:[],sel:0,area:null,busy:false};
+async function loadTReviews(){try{return JSON.parse(await FS.text(PATHS.treviews))}catch(e){if(e.name==="NotFoundError"||/not found|missing|could not be found|404/i.test(e.message))return {reviews:[]};throw e}}
+const trN=x=>typeof x==="number"&&isFinite(x);
+const trF=(x,d=2)=>trN(x)?(x>0?"+":x<0?"−":"")+Math.abs(x).toFixed(d):"–";
+const trP=p=>p&&p.att?`${p.made}/${p.att} · ${Math.round(p.made/p.att*100)}%`:"–";
+const trU=(x,u,d=1)=>trN(x)?x.toFixed(d)+u:"–";
+const TR_AREAS=[["ott","Off the tee"],["app","Approach"],["atg","Around the green"],["putt","Putting"]];
+const TR_BANDS=[["200plus",">200"],["160_200","160–200"],["100_160","100–160"],["40_100","40–100"]];
+function trStats(k,e,b){
+  if(k==="ott")return [["Fairways",trN(e.fairways)?Math.round(e.fairways*100)+"%":"–",trN(b.fairways)?Math.round(b.fairways*100)+"%":"–"],["Driving distance",trU(e.drive_yds," yds"),trU(b.drive_yds," yds")],["In play",trP(e.in_play),trP(b.in_play)],["Major misses",trP(e.major_miss),trP(b.major_miss)]];
+  if(k==="app")return [...TR_BANDS.map(([x,l])=>[`GIR ${l}`,trP(e["gir_"+x]),trP(b["gir_"+x])]),...TR_BANDS.map(([x,l])=>[`Proximity ${l}`,trU(e["prox_"+x]," ft"),trU(b["prox_"+x]," ft")])];
+  if(k==="atg")return [["Up & down",trP(e.up_down),trP(b.up_down)],["Proximity after chip",trU(e.atg_prox_ft," ft"),trU(b.atg_prox_ft," ft")]];
+  return [["Putts a round",trU(e.putts,""),trU(b.putts,"")],["3-putts a round",trU(e.three_putts,""),trU(b.three_putts,"")]]}
+function renderTReviews(j){TR.list=(j&&j.reviews||[]).slice().sort((a,b)=>a.start<b.start?1:-1);const el=$("treview");
+  if(!TR.list.length){$("trMeta2").textContent="";el.innerHTML='<div class="empty">No reviews yet. After each event, fill in the 2027 KPI sheet and tell Claude “Review &lt;event&gt;” — the review lands here and as a Word doc in 10 Golf → Competitions → 2027 → Tournament Reviews.</div>';return}
+  const r=TR.list[Math.min(TR.sel,TR.list.length-1)],sg=r.sg||{},E=(r.stats||{}).event||{},B=(r.stats||{}).base||{};
+  $("trMeta2").innerHTML=TR.list.length>1?`<select class="gsel" id="trSel" style="padding:5px 10px;font-size:13px">${TR.list.map((x,i)=>`<option value="${i}" ${i===TR.sel?"selected":""}>${esc(x.event)} · ${esc(fmtDay(new Date(x.start+"T00:00")))}</option>`).join("")}</select>`:esc(fmtDay(new Date(r.start+"T00:00")));
+  const cut=r.cut?(r.cut.made?"Made":"Missed"):"–",cutM=r.cut&&trN(r.cut.margin)?`${r.cut.margin>0?"+":r.cut.margin<0?"−":""}${Math.abs(r.cut.margin)} vs cut`:"";
+  const t=sg.total||{},dT=trN(t.event)&&trN(t.base)?t.event-t.base:null;
+  const area=([k,l])=>{const s=sg[k]||{},d=trN(s.event)&&trN(s.base)?s.event-s.base:null,on=TR.area===k;
+    return `<button class="tr-a${on?" on":""}" data-tr-area="${k}" aria-expanded="${on}"><span class="al">${l}</span><span class="av">${trF(s.event)}</span><span class="ad ${d==null?"":d>=0?"up":"down"}">${d==null?"":trF(d)+" vs ’26"}</span><span class="at">target ${trF(s.target)}</span><span class="chev">›</span></button>
+      ${on?`<div class="tr-st"><span class="h">Key stat</span><span class="h r">This event</span><span class="h r">2026</span>${trStats(k,E,B).map(x=>`<span>${x[0]}</span><span class="r">${x[1]}</span><span class="r m">${x[2]}</span>`).join("")}</div>`:""}`};
+  const focus=(r.focus||[]).map((f,i)=>`<div class="tr-f"><div><b>${esc(f.what||"")}</b>${f.why?`<div>${esc(f.why)}</div>`:""}</div>${f.status==="done"?`<span class="done">Used in week of ${esc(f.used_week||"")}</span>`:`<button class="btn${f.status==="in_plan"?" in":""}" data-tr-focus="${i}" ${TR.busy?"disabled":""}>${f.status==="in_plan"?"✓ In next week’s plan":"Add to weekly plan"}</button>`}</div>`).join("");
+  el.innerHTML=`<div class="tr-top"><div><div class="tr-ev">${esc(r.event)}</div><div class="tr-sub">${esc([r.venue,r.tour].filter(Boolean).join(" · "))} · ${esc(fmtDay(new Date(r.start+"T00:00")))}${r.end&&r.end!==r.start?" – "+esc(fmtDay(new Date(r.end+"T00:00"))):""}</div></div></div>
+    ${r.headline?`<div class="tr-head">${esc(r.headline)}</div>`:""}
+    <div class="tr-kpis">
+      <div class="tr-k"><span>Finish</span><b>${esc(r.position||"–")}</b><small>${r.rounds?r.rounds.map(x=>x.score??"–").join(" · "):""}</small></div>
+      <div class="tr-k"><span>Cut</span><b>${cut}</b><small>${esc(cutM)}</small></div>
+      <div class="tr-k"><span>Vs field avg</span><b>${trN(r.vs_field_avg)?trF(r.vs_field_avg,1):"–"}</b><small>a round</small></div>
+      <div class="tr-k"><span>Strokes gained</span><b>${trF(t.event)}</b><small class="${dT==null?"":dT>=0?"up":"down"}">${dT==null?"":trF(dT)+" vs 2026"}</small> <small>· target ${trF(t.target)}</small></div>
+    </div>
+    <div class="tr-sec">Strokes gained by area · tap for key stats</div><div class="tr-areas">${TR_AREAS.map(area).join("")}</div>
+    ${(r.leaks||[]).length?`<div class="tr-sec">Biggest leaks</div>${r.leaks.map(L=>`<div class="tr-leak"><b>${esc(L.label)} ${trF(L.sg)}</b>${esc(L.text||trF(L.vs_base)+" vs 2026 baseline")}</div>`).join("")}`:""}
+    ${(r.trend||[]).length?`<div class="tr-sec">Trend · this event vs the last 3</div><table class="tr-tbl"><thead><tr><th>Event</th><th>Total</th><th>OTT</th><th>APP</th><th>ATG</th><th>PUTT</th></tr></thead><tbody>${r.trend.map((x,i,a)=>`<tr class="${i===a.length-1?"cur":""}"><td>${esc(String(x.event||"").replace(" (this event)",""))}<span class="dt">${x.date?esc(fmtDay(new Date(x.date+"T00:00"))):""}</span></td>${["total","ott","app","atg","putt"].map(k=>`<td>${trF(x["sg_"+k])}</td>`).join("")}</tr>`).join("")}</tbody></table>`:""}
+    <div class="tr-sec">My notes</div><div class="tr-notes">${r.notes?esc(r.notes):'<span class="faint">No notes added.</span>'}</div>
+    <div class="tr-sec">Suggested focus</div>${focus||'<div class="empty">No change suggested.</div>'}
+    <div class="note">Suggestions only — “Add to weekly plan” puts it into the next Sunday build; tap again to take it out. Strokes gained per round vs PGA Tour average (Upgame) · baseline 2026 · targets from Review Criteria 2027 · Word doc: ${esc(r.file||"")}</div>`;
+  if($("trSel"))$("trSel").onchange=e=>{TR.sel=+e.target.value;TR.area=null;renderTReviews({reviews:TR.list})}}
+async function trToggleFocus(i){const r=TR.list[Math.min(TR.sel,TR.list.length-1)];if(!r||TR.busy)return;TR.busy=true;
+  try{let j;try{j=JSON.parse(await FS.text(PATHS.treviews))}catch(e){j={reviews:TR.list}}
+    const fr=(j.reviews||[]).find(x=>x.id===r.id);const f=fr&&fr.focus&&fr.focus[i];if(!f)throw new Error("review changed — refresh");
+    f.status=f.status==="in_plan"?"suggested":"in_plan";await FS.write(PATHS.treviews,JSON.stringify(j,null,1)+"\n");
+    TR.busy=false;renderTReviews(j);toast(f.status==="in_plan"?"Added — Sunday’s build will plan it":"Taken out of next week’s plan")}
+  catch(e){TR.busy=false;renderTReviews({reviews:TR.list});toast("Couldn't save: "+e.message)}}
+document.addEventListener("click",e=>{const a=e.target.closest("[data-tr-area]");if(a){TR.area=TR.area===a.dataset.trArea?null:a.dataset.trArea;return renderTReviews({reviews:TR.list})}
+  const f=e.target.closest("[data-tr-focus]");if(f)trToggleFocus(+f.dataset.trFocus)});
 
 /* shared "done" animation: overlay sweeps in, ring pulses, tick pops (same feel as a finished exercise) */
 function animDone(el){el.classList.remove("done","pop");void el.offsetWidth;el.classList.add("done","pop");
