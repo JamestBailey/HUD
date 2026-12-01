@@ -1171,20 +1171,39 @@ addEventListener("resize",()=>{try{cityFit();cityTurn()}catch(e){}});
 const SECT={"irons":"Irons","off the tee":"Off the Tee","chipping green":"Chipping","putting":"Putting","gym":"Gym","playing":"Playing"};
 const SUB=new Set(["40 - 100yds","100 - 160yds","160 - 200yds",">200yds","10 - 60 yds","70 - 110yds","50 - 160yds"]);
 const MON=["Jan","Feb","Mar","Apr","May","Jun","Jul","Aug","Sep","Oct","Nov","Dec"];
-async function loadPractice(){
-  const t=day0(new Date());const x=await openXlsx(PATHS.todo);
-  const ws=await x.sheet(`${MON[t.getMonth()]} ${t.getFullYear()}`);if(!ws)return null;
-  const COLS="BCDEFGH".split("");const key=`${pad(t.getDate())} ${MON[t.getMonth()]}`;
+/* one month tab's week block that contains `first`: its day columns and the ✓ ticks under them */
+function pracWeek(ws,first,yy){
+  const COLS="BCDEFGH".split("");const key=`${pad(first.getDate())} ${MON[first.getMonth()]}`;
   let hdr=null;
   for(let r=1;r<=ws.maxRow&&!hdr;r++)for(const c of COLS){const v=String(ws.at(c,r)||"").replace(/\s+/g," ");if(v.includes(key)){hdr=r;break}}
   if(!hdr)return null;
-  const days=[];for(const c of COLS){const v=String(ws.at(c,hdr)||"").replace(/\s+/g," ");const m=v.match(/(Mon|Tue|Wed|Thu|Fri|Sat|Sun)\s*\/?\s*(\d{1,2}) (\w{3})/);if(m)days.push({col:c,label:m[1],date:new Date(t.getFullYear(),MON.indexOf(m[3]),+m[2]),n:0,done:[]})}
-  const areas={Irons:0,"Off the Tee":0,Chipping:0,Putting:0,Gym:0,Playing:0};let cur=null,curRaw="",band=null,tasks=0;
+  const days=[];for(const c of COLS){const v=String(ws.at(c,hdr)||"").replace(/\s+/g," ");const m=v.match(/(Mon|Tue|Wed|Thu|Fri|Sat|Sun)\s*\/?\s*(\d{1,2}) (\w{3})/);if(m)days.push({col:c,label:m[1],date:new Date(yy,MON.indexOf(m[3]),+m[2]),n:0,done:[]})}
+  let cur=null,curRaw="",band=null,tasks=0;
   for(let r=hdr+1;r<=ws.maxRow;r++){const a=String(ws.at("A",r)||"").trim();if(!a)continue;
     if(/^weekly completion|^week /i.test(a))break;
     const k=a.toLowerCase().replace(/\s+/g," ");if(SECT[k]){cur=SECT[k];curRaw=a.replace(/\s+/g," ").trim();band=null;continue}if(SUB.has(k)||/^\d+ - \d+ ?yds$|^>\d+yds$/.test(k)){band=a.replace(/\s+/g," ");continue}
     tasks++;const name=a.replace(/\s+/g," ").replace(/\(([^)]*)$/,"($1)");
-    for(const d of days)if(ws.at(d.col,r)==="✓"){d.n++;if(cur)areas[cur]++;d.done.push({area:cur||"Other",task:name,band,key:nk((band||curRaw)+" :: "+name)})}}
+    for(const d of days)if(ws.at(d.col,r)==="✓"){d.n++;d.done.push({area:cur||"Other",task:name,band,key:nk((band||curRaw)+" :: "+name)})}}
+  return {days,tasks}
+}
+async function loadPractice(){
+  const t=day0(new Date());const x=await openXlsx(PATHS.todo);
+  // Daily To Do has one tab per month, so a week that crosses a month (e.g. Mon 30 Nov - Sun 6 Dec) is split
+  // across two tabs. Read every tab the current Mon-Sun week touches, or the other month's days (and their ticks) vanish.
+  const mon=new Date(t);mon.setDate(t.getDate()-((t.getDay()+6)%7));
+  const week=[...Array(7)].map((_,i)=>{const d=new Date(mon);d.setDate(mon.getDate()+i);return d});
+  const inWeek=new Set(week.map(ymd));
+  const areas={Irons:0,"Off the Tee":0,Chipping:0,Putting:0,Gym:0,Playing:0};
+  const days=[];let tasks=0,found=false;
+  for(const m of [...new Set(week.map(d=>`${d.getFullYear()}-${d.getMonth()}`))]){
+    const [yy,mm]=m.split("-").map(Number);const first=week.find(d=>d.getFullYear()===yy&&d.getMonth()===mm);
+    const ws=await x.sheet(`${MON[mm]} ${yy}`);if(!ws)continue;
+    const r=pracWeek(ws,first,yy);if(!r)continue;
+    if(yy===t.getFullYear()&&mm===t.getMonth())tasks=r.tasks;
+    found=true;for(const d of r.days)if(inWeek.has(ymd(d.date))){days.push(d);for(const e of d.done)if(areas[e.area]!=null)areas[e.area]++}
+  }
+  if(!found)return null;
+  days.sort((a,b)=>a.date-b.date);
   /* gym sessions logged as notes: 20 Gym/<coach>/YYYY-MM-DD - Workout - <Session>.md */
   const gym=await loadWorkouts();
   for(const d of days){const g=gym.filter(w=>w.date===ymd(d.date));if(!g.length)continue;
