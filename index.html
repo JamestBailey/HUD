@@ -1469,6 +1469,26 @@ document.addEventListener("click",e=>{const b=e.target.closest("[data-wg-filt],[
 async function loadWhoop(){try{return JSON.parse(await FS.text(PATHS.whoop))}catch(e){if(e.name==="NotFoundError"||/not found|missing|could not be found/i.test(e.message))return null;throw e}}
 function zone(r){return r>=67?"g":r>=34?"a":"r"}
 const ZC={g:"var(--green)",a:"var(--amber)",r:"var(--red)"};
+/* 2 Dec 2026 fix: GitHub skips most scheduled Whoop syncs, and the early ones run before Whoop has scored the
+   morning's recovery. So when the HUD opens without today's recovery, it starts the sync itself (at most every
+   10 min), then re-reads whoop.json until the new data lands. Needs the GitHub token to have Actions: read & write. */
+let WK={busy:false,msg:""};
+async function whoopKick(updated){
+  if(!USE_GH||WK.busy)return;const last=+ls.get("hud_whoop_kick","0");if(Date.now()-last<10*60*1000)return;
+  WK.busy=true;ls.set("hud_whoop_kick",String(Date.now()));
+  try{const r=await fetch(`${GH.api}/repos/${GH.repo}/actions/workflows/whoop-sync.yml/dispatches`,{method:"POST",
+      headers:{Authorization:"Bearer "+GH.token(),Accept:"application/vnd.github+json","X-GitHub-Api-Version":"2022-11-28","Content-Type":"application/json"},
+      body:JSON.stringify({ref:GH.branch})});
+    if(r.status===403||r.status===404){WK.msg="token can't start the sync (needs Actions: read &amp; write)";WK.busy=false;try{renderWhoop(await loadWhoop())}catch(e){}return}
+    if(!r.ok)throw new Error("GitHub "+r.status);
+    WK.msg="syncing…";$("rdMeta").innerHTML+=" · syncing…";
+    for(let i=0;i<12;i++){await new Promise(z=>setTimeout(z,20000));
+      const w=await loadWhoop().catch(()=>null);
+      if(w&&w.updated!==updated){WK.msg=(w.days||[]).some(x=>x.date===ymd(new Date())&&x.recovery!=null)?"":"synced · Whoop hasn't scored today yet";WK.busy=false;renderWhoop(w);return}}
+    WK.msg="sync still running";}
+  catch(e){WK.msg="sync failed: "+esc(e.message)}
+  WK.busy=false;
+}
 function renderWhoop(w){
   const el=$("ready");
   if(!w||!w.days||!w.days.length){$("rdMeta").textContent="";
@@ -1476,14 +1496,16 @@ function renderWhoop(w){
   const days=w.days.slice().sort((a,b)=>a.date<b.date?-1:1);const d=days.at(-1);const t=ymd(new Date());
   const z=d.recovery!=null?zone(d.recovery):null;
   READY=d.date===t&&d.recovery!=null?{rec:d.recovery,z}:null;renderDay();
-  $("rdMeta").innerHTML=d.date===t?"today":`from ${fmtDay(new Date(d.date))}`;
+  const stale=!(d.date===t&&d.recovery!=null);
+  $("rdMeta").innerHTML=!stale?"today":`<b style="color:var(--amber)">${d.date===t?"today · recovery not scored yet":"showing "+fmtDay(new Date(d.date))}</b>${WK.msg?` · ${WK.msg}`:""}`;
+  if(stale)whoopKick(w.updated);
   const avg=k=>{const v=days.slice(-8,-1).map(x=>x[k]).filter(x=>x!=null);return v.length?v.reduce((a,b)=>a+b,0)/v.length:null};
   const B=w.baseline||{};const useB=(B.days_in_baseline||0)>=14;const hrvAvg=useB?B.hrv_30d:avg("hrv");const hrvD=d.hrv!=null&&hrvAvg?d.hrv-hrvAvg:null;const rhrAvg=useB?B.rhr_30d:avg("rhr");const rhrD=d.rhr!=null&&rhrAvg?d.rhr-rhrAvg:null;
   const ADV={g:"Green: go hard. Speed, strength, long range sessions.",a:"Amber: train as normal, gym moderate. Quality over volume.",r:"Red: keep strain low. Technical, short game, putting."};
-  const last=days.slice(-14);
+  const last=days.slice(-14);const ys=(days.find(x=>x.date===ymd(new Date(Date.now()-864e5)))||{}).strain;
   el.innerHTML=`<div class="num">${d.recovery??"–"}<small>%</small></div><div class="sub2">${z?ADV[z]:""}</div>
     <div class="kv"><div><span>HRV</span><b>${d.hrv!=null?Math.round(d.hrv)+" ms":"–"}</b>${hrvD!=null?` <small>${hrvD>=0?"▲":"▼"}${Math.abs(Math.round(hrvD))}</small>`:""}</div><div><span>Resting HR</span><b>${d.rhr??"–"}</b>${rhrD!=null&&Math.abs(rhrD)>=1?` <small>${rhrD>0?"▲":"▼"}${Math.abs(Math.round(rhrD))}</small>`:""}</div>
-      <div><span>Sleep</span><b>${d.sleep_hours!=null?d.sleep_hours.toFixed(1)+" h":"–"}</b>${d.sleep_perf!=null?` <small>${d.sleep_perf}%</small>`:""}</div><div><span>Yesterday's strain</span><b>${(days.at(-2)||{}).strain!=null?days.at(-2).strain.toFixed(1):"–"}</b></div></div>
+      <div><span>Sleep</span><b>${d.sleep_hours!=null?d.sleep_hours.toFixed(1)+" h":"–"}</b>${d.sleep_perf!=null?` <small>${d.sleep_perf}%</small>`:""}</div><div><span>Yesterday's strain</span><b>${ys!=null?ys.toFixed(1):"–"}</b></div></div>
     ${useB?`<div class="sub2 faint" style="font-size:12px;margin-top:10px">Arrows vs your 30-day normal: HRV ${Math.round(B.hrv_30d)} ms · RHR ${Math.round(B.rhr_30d)}</div>`:""}
     <div class="bars" title="Recovery, last ${last.length} days">${last.map((x,i)=>`<i class="${i===last.length-1?"":"dim"}" title="${x.date}: ${x.recovery??"–"}%" style="height:${Math.max(4,x.recovery||0)}%"></i>`).join("")}</div>`;
 }
