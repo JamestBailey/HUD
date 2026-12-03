@@ -692,6 +692,9 @@ h1{font-weight:700;letter-spacing:-.03em}
 .ptab.sh .pth,.ptab.sh .ptr{grid-template-columns:14px 56px 1.2fr 1fr 1fr 40px;gap:4px}
 .ptab.sh .sst{font-size:11px;font-weight:800;color:var(--muted);line-height:1.15}.ptab.sh .ptr input{font-size:16px;padding:9px 1px;letter-spacing:-.03em}
 .ptr input:focus{outline:2px solid var(--gold);border-color:transparent}
+.shv{display:flex;align-items:center;gap:6px;margin:0 0 10px}.shv .shvl{font-size:12px;font-weight:800;color:var(--muted);margin-right:2px}
+.shv button{flex:1;min-height:40px;border-radius:10px;border:1px solid var(--line2);background:#222;color:var(--muted);font:700 14px Inter,sans-serif}
+.shv button.on{background:var(--gold);border-color:var(--gold);color:#111}
 .phb{min-height:42px;border-radius:10px;border:1px solid var(--line2);background:#222;color:var(--faint);font:800 17px Inter,sans-serif;cursor:pointer;transition:background .2s,color .2s}
 .phb.y{background:var(--lav);border-color:var(--lav);color:var(--ink)}.phb.n{background:rgba(255,138,101,.16);border-color:rgba(255,138,101,.5);color:#ff8a65}
 .ptsum{display:flex;gap:14px;flex-wrap:wrap;justify-content:space-between;font-size:12px;color:var(--muted);padding:6px 4px 2px;border-top:1px solid var(--line);margin-top:4px}.ptsum b{color:var(--text)}
@@ -1285,6 +1288,8 @@ function obBadge(){let b=document.getElementById("obBadge");const o=obGet();
 window.addEventListener("online",()=>{if(obGet())saveTicks()});
 /* Off the Tee 10 Shot Drill (Driver / 3W / 2i): shot styles in order, as on James's printed sheet */
 const SHOT_STYLES=["Stock","Draw","Stock","Bullet","Stock","Bomb","Stock","Fairway Finder","Stock","Bullet"];
+/* where the 10 Shot Drill was hit (set 3 Dec 2026): James picks it each time; goes to the Drill Spreadsheet Venue row and the drill log */
+const SHOT_VENUES=["Driffield","The Oaks"];
 /* drills whose score goes into the Drill Spreadsheet */
 /* 9 holes on the plan that day → strokes gained by area (Upgame, vs PGA Tour) → Drill Spreadsheet → 9 Hole Practice */
 function holes9(d){const p=(PLANDAYS||[]).find(x=>x.date===d);return !!p&&(p.blocks||[]).some(b=>!b.fixed&&/\b9\s*holes?\b/i.test(b.title))}
@@ -2701,6 +2706,8 @@ function ptBind(box,spec){const rows=ENTRY.vals.rows=ENTRY.vals.rows||[];const h
     i.onkeydown=e=>{if(e.key==="Enter"){e.preventDefault();const nx=inputs[idx+1];if(nx)nx.focus();else i.blur()}}});
   box.querySelectorAll("[data-h]").forEach(b=>b.onclick=()=>{const r=+b.dataset.h,o=rows[r]=rows[r]||{};o[hf]=o[hf]===true?false:o[hf]===false?null:true;
     b.className="phb "+(o[hf]===true?"y":o[hf]===false?"n":"");b.textContent=o[hf]===true?"✓":o[hf]===false?"✗":"–";rdSave();ptSum(spec)});
+  box.querySelectorAll("[data-ven]").forEach(b=>b.onclick=()=>{ENTRY.vals.venue=b.dataset.ven;
+    box.querySelectorAll("[data-ven]").forEach(x=>{const on=x.dataset.ven===ENTRY.vals.venue;x.className=on?"on":"";x.setAttribute("aria-pressed",on)});rdSave()});
   ptSum(spec)}
 function ptCollect(spec){if(spec.table.kind==="shot")return shCollect(spec);const rows=ENTRY.vals.rows||[];const putts=[];
   for(let r=0;r<spec.table.rows;r++){const o=rows[r]||{};const num=x=>{const s=String(x??"").trim().replace(",",".");if(s==="")return null;const n=Number(s);return isFinite(n)?n:NaN};
@@ -2718,7 +2725,9 @@ const shDir=x=>{const s=String(x??"").trim().toUpperCase().replace(",",".").repl
   const m=s.match(/^(\d+(?:\.\d+)?)([LR])$/)||s.match(/^([LR])(\d+(?:\.\d+)?)$/);if(!m)return NaN;const n=/^\d/.test(m[1])?m[1]:m[2],d=/^\d/.test(m[1])?m[2]:m[1];return `${+n}${d}`};
 const shYds=x=>{const s=String(x??"").trim().toLowerCase().replace(/\s*(yds?|yards?)$/,"");if(s==="")return null;const n=Number(s);return isFinite(n)?n:NaN};
 function shHtml(spec){const rows=ENTRY.vals.rows||[];const hc=v=>v===true?"y":v===false?"n":"";
-  return `<div class="ptab sh" role="table" aria-label="Shot by shot">
+  const ven=ENTRY.vals.venue||"";
+  return `<div class="shv" role="group" aria-label="Where you hit it"><span class="shvl">Venue</span>${SHOT_VENUES.map(v=>`<button type="button" data-ven="${esc(v)}" class="${ven===v?"on":""}" aria-pressed="${ven===v}">${esc(v)}</button>`).join("")}</div>
+  <div class="ptab sh" role="table" aria-label="Shot by shot">
     <div class="pth" role="row"><span>#</span><span>Shot</span><span>Yds</span><span>Curve</span><span>Yds L/R</span><span>✓/✗</span></div>
     ${SHOT_STYLES.map((st,i)=>{const r=rows[i]||{};return `<div class="ptr" role="row" data-r="${i}"><span class="pn">${i+1}</span><span class="sst">${esc(st)}</span>
       <input data-c="yds" type="text" inputmode="decimal" autocomplete="off" value="${esc(r.yds||"")}" aria-label="Shot ${i+1} yardage">
@@ -2738,7 +2747,8 @@ function shCollect(spec){const rows=ENTRY.vals.rows||[];const shots=[];
     if(Number.isNaN(p.lr))return {err:`Shot ${r+1}: L/R like 6L, 2R or 0`};
     if(p.yds!=null||p.curve!=null||p.lr!=null||p.ok!=null)shots.push(Object.assign({n:r+1,style:SHOT_STYLES[r]},p))}
   if(!shots.length)return {err:"Enter at least one shot"};
-  return {out:{hits:shots.filter(p=>p.ok===true).length,shots}}}
+  const venue=ENTRY.vals.venue;if(!SHOT_VENUES.includes(venue))return {err:"Pick the venue: Driffield or The Oaks"};
+  return {out:{hits:shots.filter(p=>p.ok===true).length,venue,shots}}}
 </script>
 </body>
 </html>
