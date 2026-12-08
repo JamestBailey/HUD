@@ -2057,10 +2057,10 @@ function renderThirty(j){const el=$("thirtyMini");if(!j){el.innerHTML='<div clas
   const days=Math.max(0,Math.ceil((new Date(2032,0,14)-new Date())/864e5));
   const today=new Date(),ym=today.getFullYear()+"-"+String(today.getMonth()+1).padStart(2,"0");
   const golf=ym<"2027-09";const n=(j.next||[])[0];
-  const status=(j.behind||[]).length?`<span class="warn">${j.behind.length} behind plan</span>`:golf?`<span class="faint">Golf first · starts Sep 2027</span>`:`<span class="ok">On track</span>`;
+  const status=golf?`<span class="faint">Golf first · ${esc(j.booked||0)} booked</span>`:`<span class="ok">${esc(j.booked||0)} booked · ${esc(j.planning||0)} planning</span>`;
   el.innerHTML=`<div class="num">${esc(j.done)}<small>/${esc(j.total)} done</small></div>
   <div class="sub2">${days.toLocaleString("en-GB")} days to 30 · ${status}</div>
-  ${n?`<div class="sub2" style="margin-top:12px"><span class="faint">${golf?"First up":"Next"} · ${esc(n.when)}</span><br><b>${esc(n.step||n.title)}</b><br><span class="faint">${esc(n.title)}</span></div>`:""}
+  ${n?`<div class="sub2" style="margin-top:12px"><span class="faint">Next on the trail · ${esc(n.when)}</span><br><b>${esc(n.step||n.title)}</b><br><span class="faint">${esc(n.title)}</span></div>`:""}
   <div style="margin-top:auto"><span class="chip">${(j.next||[]).length>1?`+${(j.next||[]).length-1} more lined up`:"Open the dashboard"}</span></div>`}
 
 async function refresh(){
