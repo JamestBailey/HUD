@@ -820,8 +820,9 @@ body[data-tab=today] #fuelFab,body[data-tab=fuel] #fuelFab{display:grid}
 @media(min-width:1001px){#fuelFab{right:28px;bottom:28px}}
 
 /* ===== Fuel tab ===== */
+.ch{gap:12px}.gbig small{letter-spacing:0;margin-left:5px}
 .fcoach{background:var(--sand);color:var(--ink);border:none}
-.fcoach .ct{color:var(--ink)}.fcoach .cm{color:var(--ink2)}
+.fcoach .ct{color:var(--ink)}.fcoach .ch .cm{white-space:nowrap}.fcoach .cm{color:var(--ink2)}
 .fch{font-size:20px;font-weight:800;letter-spacing:-.02em;line-height:1.3}
 .fcd{font-size:13.5px;font-weight:600;color:rgba(17,17,17,.72);margin-top:8px;line-height:1.45}
 .fct{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;margin-top:14px}
@@ -3050,7 +3051,7 @@ function fTips(T,rate,goal){const tips=[],from=new Date(Date.now()-14*864e5),day
 const FPRE=[{name:"Banana + whey shake",kcal:265,p:26,c:30,f:3},{name:"Rice cakes, honey, Greek yoghurt",kcal:240,p:18,c:38,f:2},{name:"Bagel with jam",kcal:280,p:9,c:56,f:2},{name:"Toast, peanut butter, banana",kcal:330,p:11,c:45,f:11}];
 const FPOST=[{name:"Chicken, rice and veg",kcal:640,p:50,c:80,f:12},{name:"Salmon, potatoes, greens",kcal:620,p:42,c:55,f:24},{name:"Protein shake + bagel",kcal:450,p:35,c:60,f:6}];
 function fuSlots(date){const plan=(PLANDAYS||[]).find(x=>x.date===date);const bl=((plan&&plan.blocks)||[]).filter(b=>!b.fixed);const out=[];const log=fDay(date);
-  const near=(a,b)=>log.some(e=>fmin(e.t)>=a&&fmin(e.t)<=b);
+  const near=(a,b)=>log.find(e=>fmin(e.t)>=a&&fmin(e.t)<=b)||false;
   bl.forEach(b=>{const t=String(b.title||""),s=fmin(b.start),e=fmin(b.end||b.start);
     if(/gym|1079/i.test(t)&&!CARDIO_RE.test(t.split(" · ")[0])){const heavy=/1079|heavy|lower|leg/i.test(t);
       const last=log.filter(x=>fmin(x.t)<s-30).at(-1),gap=last?Math.round((s-fmin(last.t))/60):null;
@@ -3086,7 +3087,7 @@ function fuelDecorate(date){const tl=$("timeline");if(!tl||!FU||!FU.loaded)retur
     if(s.kind==="course"){const C=fuCourse(s.tee,s.holes);
       rows.push([s.start,`<button class="blk fz slot" data-fo="${key}"><div class="bt"><span>${s.tag}</span><span>${s.holes} holes</span></div><div class="bn" style="color:var(--text)">${esc(C.line)}</div><div class="fmeta">Pack: ${esc(C.pack)}</div></button>`+
         (FU.open[key]?`<div class="fzx">${C.stops.map(x=>`<div class="cstop"><div class="ct1">${fhm(x.t)}<em>${esc(x.h.toUpperCase())}</em></div><div class="cb"><div class="k">${esc(x.k.toUpperCase())}</div><b>${esc(x.w)}</b>${x.y?`<span>${esc(x.y)}</span>`:""}</div></div>`).join("")}<div class="why">After the round, write in the course note how your energy was on the closing holes. The coach compares fuelled and unfuelled rounds over time.</div></div>`:""),key]);return}
-    rows.push([s.start,`<button class="blk fz slot ${s.done?"done":""}" data-fo="${key}"><div class="bt"><span>${s.tag}${s.done?" · ✓":""}</span><span>${s.kind==="pre"?"45 min before":"after"}</span></div><div class="bn" style="color:var(--text)">${esc(s.title)}</div>${s.done?'<div class="fmeta">Logged</div>':'<div class="fmeta">Tap for options</div>'}</button>`+
+    rows.push([s.start,`<button class="blk fz slot ${s.done?"done":""}" data-fo="${key}"><div class="bt"><span>${s.tag}${s.done?" · ✓":""}</span><span>${s.kind==="pre"?"45 min before":"after"}</span></div><div class="bn" style="color:var(--text)">${esc(s.title)}</div>${s.done?`<div class="fmeta">Covered by ${esc(s.done.meal==="snack"?s.done.name:fMealName(s.done.meal).toLowerCase())} at ${s.done.t}</div>`:'<div class="fmeta">Tap for options</div>'}</button>`+
       (FU.open[key]&&!s.done?`<div class="fzx"><div class="why">${esc(s.why)}</div>${fut?"":s.opts.map((o,j)=>`<button class="fopt" data-fopt="${i}|${s.kind}|${j}|${s.start}"><span>${esc(o.name)}</span><small>${o.kcal} · P ${o.p}</small></button>`).join("")}${fut?'<div class="why">Logging opens on the day.</div>':`<button class="fopt" data-fadd="${s.kind==="pre"?"snack":fMealFor(fmin(s.start))}|${s.start}">Something else…</button>`}</div>`:""),key])});
   const isToday=date===ymd(new Date()),nm=fnow();
   rows.forEach(([t,inner,key])=>{const el=document.createElement("div");el.innerHTML=fRow(t,inner,key);const node=el.firstChild;
@@ -3106,7 +3107,7 @@ function fuelToday(){if(!FU||!FU.loaded)return;const {T,G,B,left}=fToday();
   // phone: Recovery + Fuel pair at the top of Today
   const w=FU.whoop,d=w&&w.days&&w.days.slice().sort((a,b)=>a.date<b.date?-1:1).at(-1),isT=d&&d.date===ymd(new Date())&&d.recovery!=null;
   const zc=isT?{g:"var(--lav)",a:"var(--gold)",r:"var(--now)"}[zone(d.recovery)]:"var(--panel)";
-  if($("fPair"))$("fPair").innerHTML=`<button class="tile fmini" style="background:${zc};color:${isT?"var(--ink)":"var(--text)"};border:none;text-align:left;font:inherit;cursor:default"><div class="tl" style="margin-bottom:4px;color:inherit"><span>Recovery</span></div><div class="fbig">${isT?d.recovery:"–"}<small>%</small></div><div class="fs">${d&&d.hrv!=null?"HRV "+Math.round(d.hrv):""}${d&&d.sleep_hours!=null?" · sleep "+d.sleep_hours.toFixed(1)+"h":""}${isT?"":"Not scored yet"}</div></button>
+  if($("fPair"))$("fPair").innerHTML=`<button class="tile fmini" style="background:${zc};color:${isT?"var(--ink)":"var(--text)"};border:none;text-align:left;font:inherit;cursor:default"><div class="tl" style="margin-bottom:4px;color:inherit"><span>Recovery</span><span></span></div><div class="fbig">${isT?d.recovery:"–"}<small>%</small></div><div class="fs">${d&&d.hrv!=null?"HRV "+Math.round(d.hrv):""}${d&&d.sleep_hours!=null?" · sleep "+d.sleep_hours.toFixed(1)+"h":""}${isT?"":"Not scored yet"}</div></button>
     <button class="tile t-dark fmini" data-gofuel="1" style="text-align:left;font:inherit;cursor:pointer"><div class="tl" style="margin-bottom:4px"><span>Fuel</span><span>›</span></div><div class="fbig" style="color:${left>=0?"var(--gold)":"var(--now)"}">${fk(Math.abs(left))}<small>${left>=0?"left":"over"}</small></div><div class="fs">${fk(T.kcal)} in · ${B?fk(B.kcal)+" out":"burn n/a"}</div>${fMacHtml(T,G,false)}</button>`;
   // desktop: full Fuel tile under Recovery
   if($("fuelTile")){const pct=Math.min(1,T.kcal/G.kcal),C=2*Math.PI*42;
@@ -3121,7 +3122,7 @@ function fuelToday(){if(!FU||!FU.loaded)return;const {T,G,B,left}=fToday();
 /* ---------- Fuel tab ---------- */
 function fuelTab(){if(!$("p-fuel")||!FU||!FU.loaded)return;const C=fuCoach(),T=C.targets,goal=fGoal();
   const tipCol={cut:["CUT BACK","var(--now)"],more:["HAVE MORE","var(--lav)"],keep:["KEEP","var(--blue)"]};
-  $("fuCoach").innerHTML=`<div class="ch"><span class="ct">Coach · ${C.fromFile?"weekly review":"this week's read"}</span><span class="cm">${C.ok?`${C.have.days} days · ${C.have.w} weigh-ins`:"learning"}</span></div>
+  $("fuCoach").innerHTML=`<div class="ch"><span class="ct">${C.fromFile?"Weekly coach":"Coach"}</span><span class="cm">${C.ok?`${C.have.days} days · ${C.have.w} weigh-ins`:"learning"}</span></div>
     <div class="fch">${esc(C.headline)}</div><div class="fcd">${esc(C.detail||"")}</div>
     <div class="fct"><div><span>CALORIES</span><b>${fk(T.kcal)}</b></div><div><span>PROTEIN</span><b>${T.p} g</b></div><div><span>CARBS</span><b>${T.c} g</b></div><div><span>FAT</span><b>${T.f} g</b></div></div>
     <div class="cm" style="margin-top:6px">Targets from ${esc(T.src)}</div>
@@ -3285,7 +3286,7 @@ function fImgPrep(file){return new Promise((res,rej)=>{const url=URL.createObjec
 /* ---------- nav (drop-down) ---------- */
 function navPos(){const b=$("secBtn");if(!b)return;const r=b.getBoundingClientRect();document.documentElement.style.setProperty("--navtop",Math.round(r.bottom+8)+"px");document.documentElement.style.setProperty("--navleft",Math.round(Math.max(10,r.left))+"px")}
 function navMeta(){const set=(id,t)=>{const e=$(id);if(e)e.textContent=t||""};const tx=(id,sel)=>{try{const e=$(id);const n=e&&(sel?e.querySelector(sel):e);return n?[...n.childNodes].map(c=>c.textContent.trim()).filter(Boolean).join(" ").replace(/\s+/g," ").replace(/ \/ ?/g," / "):""}catch(e){return ""}};
-  set("tm-today",tx("dSub"));set("tm-week",tx("sessMini",".num"));set("tm-prep",tx("evMini",".num"));set("tm-gym",tx("gWeekMeta"));set("tm-money",tx("moneyMini",".num"));fuelNavMeta()}
+  set("tm-today",tx("dSub"));set("tm-week",tx("sessMini",".num"));set("tm-prep",tx("evMini",".num"));{const g=($("gWeek")||{}).textContent||"",m=g.match(/(\d+)\s*of\s*(\d+)/);set("tm-gym",m?`${m[1]} of ${m[2]} this week`:tx("gWeekMeta"))}set("tm-money",tx("moneyMini",".num"));fuelNavMeta()}
 function navToggle(open){const o=open==null?!document.body.classList.contains("navopen"):open;if(o){navPos();navMeta()}document.body.classList.toggle("navopen",o);$("secBtn").setAttribute("aria-expanded",String(o));if(o){const on=document.querySelector("#tabs button.on");if(on)setTimeout(()=>on.focus({preventScroll:true}),60)}}
 function navAfter(t){const b=document.querySelector(`#tabs button[data-tab="${t}"]`);if(!document.getElementById("p-"+t))t="today";
   $("secName").textContent=b?b.querySelector(".tn").textContent:"Today";document.body.dataset.tab=t;navToggle(false);
