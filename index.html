@@ -764,7 +764,7 @@ h1{font-weight:700;letter-spacing:-.03em}
 .secbtn .sb-t{display:block;font-size:22px;font-weight:800;letter-spacing:-.03em;line-height:1.1}
 .secbtn svg{transition:transform .3s}.navopen .secbtn svg{transform:rotate(180deg)}
 header{position:relative;z-index:32}
-#tabs.tabs{position:fixed;z-index:31;top:var(--navtop,90px);left:var(--navleft,32px);right:auto;bottom:auto;width:min(620px,calc(100vw - 20px));margin:0;display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;padding:10px;border-radius:24px;background:#161616;border:1px solid var(--line);box-shadow:0 24px 60px rgba(0,0,0,.6);backdrop-filter:none;
+#tabs.tabs{position:fixed;z-index:33;top:var(--navtop,90px);left:var(--navleft,32px);right:auto;bottom:auto;width:min(620px,calc(100vw - 20px));margin:0;display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;padding:10px;border-radius:24px;background:#161616;border:1px solid var(--line);box-shadow:0 24px 60px rgba(0,0,0,.6);backdrop-filter:none;
   opacity:0;transform:translateY(-14px) scale(.98);transform-origin:top left;pointer-events:none;visibility:hidden;transition:opacity .22s,transform .32s cubic-bezier(.3,.9,.3,1),visibility 0s .32s}
 .navopen #tabs.tabs{opacity:1;transform:none;pointer-events:auto;visibility:visible;transition:opacity .22s,transform .32s cubic-bezier(.3,.9,.3,1),visibility 0s}
 #tabs.tabs button{flex-direction:column;align-items:flex-start;gap:3px;padding:12px;border-radius:18px;min-height:78px;background:var(--panel2);color:var(--text);font-size:15px;font-weight:800;text-align:left;box-shadow:none}
@@ -772,7 +772,8 @@ header{position:relative;z-index:32}
 #tabs.tabs .ti{font-size:16px;opacity:1}
 #tabs.tabs .tm{font-size:12px;font-weight:600;color:var(--muted);min-height:16px}
 #tabs.tabs button.on .tm{color:var(--ink2)}
-#tabs.tabs .tnew{font-size:10px;font-weight:800;padding:2px 7px;border-radius:999px;background:var(--gold);color:var(--ink);margin-left:6px;vertical-align:2px}
+#tabs.tabs button{position:relative}
+#tabs.tabs .tnew{position:absolute;top:12px;right:12px;font-size:10px;font-weight:800;padding:2px 7px;border-radius:999px;background:var(--gold);color:var(--ink)}
 #navDim{position:fixed;inset:0;z-index:30;background:rgba(0,0,0,.55);opacity:0;pointer-events:none;transition:opacity .25s}
 .navopen #navDim{opacity:1;pointer-events:auto}
 @media(max-width:700px){
