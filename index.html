@@ -880,6 +880,14 @@ body[data-tab=today] #fuelFab,body[data-tab=fuel] #fuelFab{display:grid}
 .fs-res{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:11px 12px;border-radius:14px;background:var(--panel2);font:inherit;color:var(--text);border:none;text-align:left;cursor:pointer;width:100%}
 .fs-res b{font-size:15px;display:block}.fs-res small{font-size:12px;color:var(--muted);font-weight:600}
 .fs-res .k{font-size:16px;font-weight:800;white-space:nowrap}
+.cf-list{display:flex;flex-direction:column;gap:3px;margin-top:6px;font-size:14px;color:var(--text);text-align:left}.cf-list b{color:var(--gold2)}
+.cf-sw{display:flex;gap:5px;flex-wrap:wrap;margin:2px 0 6px}.cf-sw button{font:inherit;font-size:12px;font-weight:700;border:none;border-radius:11px;padding:7px 10px;background:var(--panel2);color:var(--muted);cursor:pointer}.cf-sw button.on{background:var(--gold);color:var(--ink)}
+.fs-voice{display:flex;flex-direction:column;gap:8px}
+.fs-voice textarea{min-height:84px;font-size:16px;line-height:1.4}
+.fs-mic{display:flex;align-items:center;justify-content:center;gap:10px;min-height:56px;border-radius:16px;border:1px solid var(--line2);background:var(--panel2);color:var(--text);font:inherit;font-size:16px;font-weight:800;cursor:pointer}
+.fs-mic.on{background:#3a1414;border-color:#e0574f;color:#ffd9d6}
+.fs-mic.on i{width:12px;height:12px;border-radius:50%;background:#ff5a4f;animation:fsmic 1s ease-in-out infinite}
+@keyframes fsmic{50%{opacity:.25;transform:scale(.7)}}
 .fs-ai{background:#2a1f12;border:1px solid rgba(255,184,107,.38);color:var(--gold2)}
 .fs-tot{display:flex;justify-content:space-between;align-items:center;padding:14px 16px;border-radius:18px;background:var(--sand);color:var(--ink)}
 .fs-tot .tk{font-size:34px;font-weight:800;letter-spacing:-.04em;line-height:1}.fs-tot .tk small{font-size:13px;opacity:.6}
@@ -1083,7 +1091,7 @@ body[data-tab=today] #fuelFab,body[data-tab=fuel] #fuelFab{display:grid}
 <div class="fsheet" id="fSheet" aria-hidden="true"><div class="fs-in" role="dialog" aria-label="Add food">
   <div class="fs-grab"></div>
   <div class="fs-top"><b>Add food</b><div class="fs-meals" id="fsMeals"></div><button class="btn icon" id="fsClose" aria-label="Close">✕</button></div>
-  <div class="fs-tabs" id="fsTabs"><button data-ftab="snap">Snap</button><button data-ftab="type">Type</button><button data-ftab="scan">Barcode</button><button data-ftab="recent">Recent</button></div>
+  <div class="fs-tabs" id="fsTabs"><button data-ftab="snap">Snap</button><button data-ftab="type">Say / Type</button><button data-ftab="scan">Barcode</button><button data-ftab="recent">Recent</button></div>
   <div class="fs-body" id="fsBody"></div>
 </div></div>
 <button id="fuelFab" aria-label="Add food: snap a meal"><svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" aria-hidden="true"><path d="M4 8h3l2-3h6l2 3h3v11H4z"/><circle cx="12" cy="13" r="3.5"/></svg></button>
@@ -1368,7 +1376,9 @@ function pracWeek(ws,first,yy){
   return {days,tasks}
 }
 async function loadPractice(){
-  const t=day0(new Date());const x=await openXlsx(PATHS.todo);
+  const t=day0(new Date());
+  const sideP=Promise.all([loadWorkouts(),loadTicks(),loadCourseNotes(),loadPuttLog(),loadDrillLog()]);   // in parallel with the workbook
+  sideP.catch(()=>{});const x=await openXlsx(PATHS.todo);
   // Daily To Do has one tab per month, so a week that crosses a month (e.g. Mon 30 Nov - Sun 6 Dec) is split
   // across two tabs. Read every tab the current Mon-Sun week touches, or the other month's days (and their ticks) vanish.
   const mon=new Date(t);mon.setDate(t.getDate()-((t.getDay()+6)%7));
@@ -1386,7 +1396,7 @@ async function loadPractice(){
   if(!found)return null;
   days.sort((a,b)=>a.date-b.date);
   /* gym sessions logged as notes: 20 Gym/<coach>/YYYY-MM-DD - Workout - <Session>.md */
-  const gym=await loadWorkouts();
+  const [gym]=await sideP;
   for(const d of days){const g=gym.filter(w=>w.date===ymd(d.date));if(!g.length)continue;
     // a logged workout = the "Gym :: Workout" drill is done. Keep (or create) the KEYED entry so the
     // timeline tick matches it; previously the ✓ entry was spliced out and replaced by keyless ones,
@@ -1396,7 +1406,6 @@ async function loadPractice(){
     if(i<0){d.n++;areas.Gym++;d.done.push({area:"Gym",task:"Workout",key:WK,auto:true});i=d.done.length-1}
     const e=d.done[i];e.key=WK;e.task=g[0].title;e.band=g[0].coach;
     g.slice(1).forEach(w=>d.done.push({area:"Gym",task:w.title,band:w.coach}))}
-  await loadTicks();await loadCourseNotes();await loadPuttLog();await loadDrillLog();
   return {days,areas,tasks,total:days.reduce((a,d)=>a+d.n,0)}
 }
 /* ---- ticks made on the HUD (90 System/Data/ticks.json), merged on top of Daily To Do ---- */
@@ -2002,14 +2011,14 @@ function fm(t){const m=t.match(/^---\r?\n([\s\S]*?)\r?\n---/);const o={};if(!m)r
     if(li&&last){if(!Array.isArray(o[last]))o[last]=[];o[last].push(li[1].trim().replace(/^"|"$/g,""));return}
     const i=l.indexOf(":");if(i>0&&!/^\s/.test(l)){let v=l.slice(i+1).trim();last=l.slice(0,i).trim();if(/^\[.*\]$/.test(v))v=v.slice(1,-1).split(",").map(s=>s.trim()).filter(Boolean);else v=v.replace(/^"|"$/g,"");o[last]=v}});return o}
 async function loadCoaching(){
-  const coaches=(await FS.list(PATHS.coaching)).filter(e=>e.kind==="directory").map(e=>e.name).sort();const out=[];
-  for(const c of coaches){let best=null;
-    for(const sub of ["Lesson Objectives","Lesson Notes"]){let items=[];try{items=await FS.list(`${PATHS.coaching}/${c}/${sub}`)}catch(e){}
+  const coaches=(await FS.list(PATHS.coaching)).filter(e=>e.kind==="directory").map(e=>e.name).sort();
+  return Promise.all(coaches.map(async c=>{let best=null;
+    const subs=["Lesson Objectives","Lesson Notes"],lists=await Promise.all(subs.map(sub=>FS.list(`${PATHS.coaching}/${c}/${sub}`).catch(()=>[])));
+    for(const [si,sub] of subs.entries()){const items=lists[si];
       for(const it of items){if(it.kind!=="file"||!/^\d{4}-\d{2}-\d{2}.*\.md$/.test(it.name))continue;
         const d=it.name.slice(0,10);if(!best||d>best.date||(d===best.date&&sub==="Lesson Notes"))best={date:d,sub,file:it.name}}}
     if(best){const f=fm(await FS.text(`${PATHS.coaching}/${c}/${best.sub}/${best.file}`));best.focus=Array.isArray(f.focus)?f.focus:(f.focus?[f.focus]:[]);best.notes=f["lesson-notes"];best.work=Array.isArray(f["working-on"])?f["working-on"]:[]}
-    out.push({coach:c,best})}
-  return out
+    return {coach:c,best}}))
 }
 function renderCoaching(list){MC.coachList=list;
   const vault=ROOT?ROOT.name:"Second Brain";
@@ -2066,7 +2075,12 @@ function renderThirty(j){const el=$("thirtyMini");if(!j){el.innerHTML='<div clas
 async function refresh(){
   if(!ready())return;
   $("vdot").className="dot ok";
+  // 9 Dec 2026 fix: food used to load only after ALL the cards below had finished (coach folders + Daily To Do take
+  // 5-7 s over GitHub), so the Fuel rows on Today showed up seconds late. It now loads alongside them.
+  // Next tick, not now: on first load refresh() runs before the script has reached the FUEL section (PATHS.food is set there).
+  const fuelP=new Promise(r=>setTimeout(r,0)).then(fuelRefresh).catch(e=>console.error(e));
   await Promise.all([
+    fuelP,
     safe(loadSpending,renderSpending,"spend","the Spending Tracker"),
     safe(loadPractice,renderPractice,"practice","Daily To Do"),
     safe(async()=>{const b=await loadTrend();b.focus=await loadTrendFocus();return b},renderTrend,"trend","the Drill Spreadsheet"),
@@ -2081,7 +2095,7 @@ async function refresh(){
     safe(loadTReviews,renderTReviews,"treview","the tournament reviews"),
     safe(loadThirty,renderThirty,"thirtyMini","the 30 before 30 data")]);
   if(G.hist)try{gRenderStart()}catch(e){}
-  try{await fuelRefresh()}catch(e){console.error(e)}
+  try{fuelRenderAll()}catch(e){console.error(e)}   // re-draw once plan, Whoop and weigh-ins are in
   try{bootDataReady()}catch(e){}
 }
 function tick(){const d=new Date();$("clock").textContent=`${pad(d.getHours())}:${pad(d.getMinutes())}`;
@@ -2975,9 +2989,10 @@ const FGOALS={lose:{label:"Lose",rate:-0.35,add:-400},hold:{label:"Hold weight",
 
 /* ---------- load / save ---------- */
 async function fuelLoad(){
+  const coachP=FS.text(PATHS.fcoach).then(t=>JSON.parse(t)).catch(()=>null);
   try{const j=JSON.parse(await FS.text(PATHS.food));FU.log=j&&j.days?j:{days:{}}}catch(e){if(!/not found|missing|could not be found|404/i.test(e.message))throw e;FU.log={days:{}}}
   try{const p=JSON.parse(ls.get("hud_food_pending","null"));if(p&&p.days){for(const [d,list] of Object.entries(p.days)){const have=new Set((FU.log.days[d]||[]).map(e=>e.id));list.forEach(e=>{if(!have.has(e.id))(FU.log.days[d]=FU.log.days[d]||[]).push(e)})}FU.dirty=true}}catch(e){}
-  try{FU.coach=JSON.parse(await FS.text(PATHS.fcoach))}catch(e){FU.coach=null}
+  FU.coach=await coachP;
   FU.loaded=true;if(FU.dirty)fuelSave()}
 async function fuelSave(){FU.dirty=true;
   try{ls.set("hud_food_pending",JSON.stringify({days:FU.log.days}))}catch(e){}
@@ -3060,18 +3075,38 @@ function fuSlots(date){const plan=(PLANDAYS||[]).find(x=>x.date===date);const bl
       out.push({kind:"post",start:fhm(e+45),title:"30–40 g protein + a proper carb portion",tag:"AFTER THE GYM",why:"Within a couple of hours of training. This is where most of your protein for the day should come from.",opts:FPOST,done:near(e,e+180)})}
     if(HOLES_RE.test(t)){const n=/18/.test(t)?18:9,tee=s+(n===18?20:0);out.push({kind:"course",start:fhm(Math.max(6*60,tee-150)),holes:n,tee,title:`${n} holes · tee ${fhm(tee)}`,tag:"COURSE FUEL PLAN",done:false})}});
   return out}
-function fuCourse(tee,n){const per=n===18?14:14.5,at=h=>tee+Math.round(h*per);
-  if(n===9)return {pack:"1 banana · 1 bar · 750 ml water",line:"A light snack at the turn of the 9 keeps your focus for the last holes.",stops:[
-    {t:tee-120,h:"Before",k:"Meal",w:"Normal meal 2 hours before",y:"Not a big one right before you tee off"},{t:tee-20,h:"Range",k:"Water",w:"300–500 ml"},{t:at(4),h:"After 4",k:"Snack",w:"Banana or bar",y:"Quick carbs for holes 5–9"},{t:at(9)+30,h:"After",k:"Recovery",w:"Protein with your next meal"}]};
-  return {pack:"2 bananas · ½ wrap or sandwich · nut bar · jelly sweets · 1.5 L water · 1 electrolyte tab",line:"Something small every 4 holes so your energy doesn't drop off over the last three holes.",stops:[
-    {t:tee-150,h:"2.5 h before",k:"Breakfast",w:"Porridge, 2 eggs on toast, coffee",y:"Slow carbs and protein so you're not hungry by the 6th"},
-    {t:tee-30,h:"Range",k:"Water",w:"500 ml before you tee off"},
-    {t:at(4),h:"After 4",k:"Snack 1",w:"Banana",y:"Quick carbs before the first dip in energy"},
-    {t:at(8),h:"After 8",k:"Snack 2",w:"Half a wrap or sandwich",y:"The bigger snack, before the turn"},
-    {t:at(9)+5,h:"Turn",k:"Refill",w:"Water + electrolyte tab",y:"More if it's warm"},
-    {t:at(12),h:"After 12",k:"Snack 3",w:"Nut bar or trail mix",y:"Slow-release energy for the back nine"},
-    {t:at(15),h:"After 15",k:"Closing fuel",w:"Jelly sweets or the second banana",y:"Fast carbs for focus on 16–18"},
-    {t:at(18)+45,h:"After",k:"Recovery",w:"30–40 g protein + carbs",y:"Within an hour or two"}]}}
+/* Course fuel (rebuilt 9 Dec 2026 from the golf research, see vault 10 Golf/Playbook/Course Fuel Plan.md):
+   ~35-45 g carbs an hour from the 4th tee (Japanese RCTs: 30 g/h gummies, 44 g/h sucrose kept glucose up and fatigue down),
+   food every 3 holes (4, 7, 10, 13, 16), protein + carbs at the turn, water by temperature, electrolytes only when warm.
+   Three set menus so it doesn't get boring; James picks the menu and the weather on the card. */
+const CF_MENUS={
+  A:{name:"Plan A · Classic",holes:[["Banana","~25 g carbs"],["Flapjack or oat bar","~30 g"],["½ chicken or ham sandwich (white bread) + 500 ml sports drink","~25 g + 30 g carbs, ~15 g protein"],["Banana","~25 g"],["4–5 dates or a fruit pouch","~30 g fast carbs for 16–18"]]},
+  B:{name:"Plan B · Wrap & malt loaf",holes:[["2 thick slices of malt loaf","~30 g"],["Banana","~25 g"],["½ chicken wrap + 500 ml sports drink","~25 g + 30 g carbs, ~15 g protein"],["Oat bar","~30 g"],["Handful of dried mango or raisins (40 g)","~30 g fast carbs"]]},
+  C:{name:"Plan C · Bagel",holes:[["Banana","~25 g"],["Cereal bar","~25 g"],["½ bagel, peanut butter & jam + 500 ml sports drink","~30 g + 30 g carbs, ~8 g protein"],["2 rice cakes with honey","~30 g"],["Banana or 30 g jelly sweets","~25–30 g fast carbs"]]}};
+const CF_WX={cool:{name:"Under 15°C",w18:1.25,w9:0.5,el:"Not needed: water is fine. Add one tab at the turn only if you see salt marks on your cap."},
+  mild:{name:"15–24°C",w18:2,w9:0.75,el:"1 tab in the bottle you fill at the turn (~300–500 mg sodium)."},
+  hot:{name:"25°C+",w18:3,w9:1.25,el:"1 tab in every bottle (~300–500 mg sodium each). Start drinking from the 1st tee, don't wait to be thirsty."}};
+function cfDefaults(date){const m=new Date(date+"T12:00").getMonth();return {menu:"A",wx:m>=5&&m<=8?"mild":m===4||m===9?"mild":"cool"}}
+function cfGet(date){try{return Object.assign(cfDefaults(date),JSON.parse(ls.get("hud_cfuel_"+date,"{}")))}catch(e){return cfDefaults(date)}}
+function fuCourse(tee,n,date){const per=n===18?14:14.5,on=h=>tee+Math.round((h-1)*per),o=cfGet(date||ymd(new Date())),W=CF_WX[o.wx]||CF_WX.cool,kg=fKg()||72;
+  const pre=r50(kg*6);   // 5-7 ml/kg in the 2-4 h before (ACSM)
+  if(n===9){const L=W.w9;
+    return {menu:o.menu,wx:o.wx,list:[["Hole 4","Banana"],["Hole 7","Oat bar (if your last meal was 3+ hours ago)"]],
+      water:`${L} L water${o.wx==="hot"?" + 1 electrolyte tab":""}`,pack:`1 banana · 1 oat bar · ${L} L water`,
+      stops:[{t:tee-150,h:"2–3 h before",k:"Meal",w:"Normal meal with carbs and protein",y:"Not a big one in the last hour"},
+        {t:tee-30,h:"Range",k:"Water",w:`${pre} ml before you tee off`},
+        {t:on(4),h:"Hole 4",k:"Food",w:"Banana",y:"~25 g carbs, plus a few big sips"},
+        {t:on(7),h:"Hole 7",k:"Food",w:"Oat bar if hungry",y:"Keeps focus for 7–9"},
+        {t:on(9)+45,h:"After",k:"Recovery",w:"Protein with your next meal"}]}}
+  const M=CF_MENUS[o.menu]||CF_MENUS.A,H=[4,7,10,13,16],L=W.w18,sip=Math.round(L*1000/9/50)*50;
+  const list=H.map((h,i)=>[`Hole ${h}`,M.holes[i][0].replace(/ \+ 500 ml sports drink/,"")+(h===10?" + sports drink":"")]);
+  return {menu:o.menu,wx:o.wx,name:M.name,list,water:`${L} L water · ~${sip} ml every 2 holes`,el:W.el,
+    pack:`${M.holes.map(x=>x[0].replace(/ \+ 500 ml sports drink/,"")).join(" · ")} · 500 ml sports drink · ${L} L water${o.wx==="cool"?"":` · ${o.wx==="hot"?3:1} electrolyte tab${o.wx==="hot"?"s":""}`}`,
+    stops:[
+    {t:tee-165,h:"2.5–3 h before",k:"Breakfast",w:"Porridge (80 g oats) with milk, banana & honey + 2–3 eggs or Greek yoghurt",y:"~100 g carbs, ~30 g protein. Coffee is fine."},
+    {t:tee-40,h:"Range",k:"Water",w:`${pre} ml before you tee off`,y:"Pale-yellow wee = good to go"},
+    ...H.map((h,i)=>({t:on(h),h:`Hole ${h}`,k:h===10?"Turn: refill":"Food",w:M.holes[i][0],y:M.holes[i][1]+(h===10&&o.wx!=="cool"?" · electrolyte tab in the new bottle":"")})),
+    {t:on(18)+45,h:"After",k:"Recovery",w:"30–40 g protein + carbs, and drink 1.5 L for every 1 kg you lost",y:`Weigh before and after a few rounds: keep the loss under ${(kg*0.02).toFixed(1)} kg (2%)`}]}}
 
 /* ---------- Today: timeline rows, pair, tile ---------- */
 function fRow(t,inner,key){return `<div class="tl-row fz-row" data-ft="${t}" data-fk="${esc(key)}"><div class="tl-t">${t}</div><div class="tl-b">${inner}</div></div>`}
@@ -3084,9 +3119,14 @@ function fuelDecorate(date){const tl=$("timeline");if(!tl||!FU||!FU.loaded)retur
       (FU.open[key]?`<div class="fzx">${g.list.map(e=>`<div class="fzi"><span>${esc(e.name)}<br><small>${e.t} · ${fk(e.kcal)} kcal · P ${Math.round(e.p)} C ${Math.round(e.c)} F ${Math.round(e.f)}</small></span><button class="del" data-fdel="${e.id}">Remove</button></div>`).join("")}<button class="fopt" data-fadd="${g.meal}|${g.t}">+ Add to ${esc(fMealName(g.meal).toLowerCase())}</button></div>`:""),key])});
   // coach slots
   fuSlots(date).forEach((s,i)=>{const key="s"+i+s.kind;
-    if(s.kind==="course"){const C=fuCourse(s.tee,s.holes);
-      rows.push([s.start,`<button class="blk fz slot" data-fo="${key}"><div class="bt"><span>${s.tag}</span><span>${s.holes} holes</span></div><div class="bn" style="color:var(--text)">${esc(C.line)}</div><div class="fmeta">Pack: ${esc(C.pack)}</div></button>`+
-        (FU.open[key]?`<div class="fzx">${C.stops.map(x=>`<div class="cstop"><div class="ct1">${fhm(x.t)}<em>${esc(x.h.toUpperCase())}</em></div><div class="cb"><div class="k">${esc(x.k.toUpperCase())}</div><b>${esc(x.w)}</b>${x.y?`<span>${esc(x.y)}</span>`:""}</div></div>`).join("")}<div class="why">After the round, write in the course note how your energy was on the closing holes. The coach compares fuelled and unfuelled rounds over time.</div></div>`:""),key]);return}
+    if(s.kind==="course"){const C=fuCourse(s.tee,s.holes,date);
+      const sw=(k,vals,cur)=>`<div class="cf-sw">${vals.map(([v,l])=>`<button data-cf="${k}|${v}" class="${cur===v?"on":""}">${esc(l)}</button>`).join("")}</div>`;
+      rows.push([s.start,`<button class="blk fz slot" data-fo="${key}"><div class="bt"><span>${s.tag}${C.name?" · "+esc(C.name.split(" · ")[0].toUpperCase()):""}</span><span>${s.holes} holes</span></div>
+        <div class="cf-list">${C.list.map(([h,w])=>`<div><b>${esc(h)}:</b> ${esc(w)}</div>`).join("")}</div><div class="fmeta">💧 ${esc(C.water)}${C.el&&C.wx!=="cool"?" · + electrolytes":""}</div></button>`+
+        (FU.open[key]?`<div class="fzx">${s.holes===18?sw("menu",Object.entries(CF_MENUS).map(([k,m])=>[k,m.name]),C.menu):""}${sw("wx",Object.entries(CF_WX).map(([k,w])=>[k,w.name]),C.wx)}
+          ${C.stops.map(x=>`<div class="cstop"><div class="ct1">${fhm(x.t)}<em>${esc(x.h.toUpperCase())}</em></div><div class="cb"><div class="k">${esc(x.k.toUpperCase())}</div><b>${esc(x.w)}</b>${x.y?`<span>${esc(x.y)}</span>`:""}</div></div>`).join("")}
+          ${C.el?`<div class="why"><b>Electrolytes:</b> ${esc(C.el)}</div>`:""}<div class="why"><b>Pack:</b> ${esc(C.pack)}</div>
+          <div class="why">Starting points from the golf research, not a dietitian's plan. Practise the plan in a 9 or an 18 before a tournament, and after the round put in the course note how your energy was on 16–18.</div></div>`:""),key]);return}
     rows.push([s.start,`<button class="blk fz slot ${s.done?"done":""}" data-fo="${key}"><div class="bt"><span>${s.tag}${s.done?" · ✓":""}</span><span>${s.kind==="pre"?"45 min before":"after"}</span></div><div class="bn" style="color:var(--text)">${esc(s.title)}</div>${s.done?`<div class="fmeta">Covered by ${esc(s.done.meal==="snack"?s.done.name:fMealName(s.done.meal).toLowerCase())} at ${s.done.t}</div>`:'<div class="fmeta">Tap for options</div>'}</button>`+
       (FU.open[key]&&!s.done?`<div class="fzx"><div class="why">${esc(s.why)}</div>${fut?"":s.opts.map((o,j)=>`<button class="fopt" data-fopt="${i}|${s.kind}|${j}|${s.start}"><span>${esc(o.name)}</span><small>${o.kcal} · P ${o.p}</small></button>`).join("")}${fut?'<div class="why">Logging opens on the day.</div>':`<button class="fopt" data-fadd="${s.kind==="pre"?"snack":fMealFor(fmin(s.start))}|${s.start}">Something else…</button>`}</div>`:""),key])});
   const isToday=date===ymd(new Date()),nm=fnow();
@@ -3096,6 +3136,7 @@ function fuelDecorate(date){const tl=$("timeline");if(!tl||!FU||!FU.loaded)retur
     if(before){const prev=before.previousElementSibling;if(isToday&&prev&&prev.classList.contains("nowl")&&fmin(t)<=nm)before=prev;tl.insertBefore(node,before)}
     else{const last=existing.at(-1);if(last){let after=last;const nx=last.nextElementSibling;if(nx&&nx.classList.contains("nowl")&&isToday&&fmin(t)>nm)after=nx;after.after(node)}else tl.prepend(node)}});
   tl.querySelectorAll("[data-fo]").forEach(b=>b.onclick=()=>{FU.open[b.dataset.fo]=!FU.open[b.dataset.fo];renderDay()});
+  tl.querySelectorAll("[data-cf]").forEach(b=>b.onclick=e=>{e.stopPropagation();const [k,v]=b.dataset.cf.split("|");const o=cfGet(date);o[k]=v;ls.set("hud_cfuel_"+date,JSON.stringify({menu:o.menu,wx:o.wx}));renderDay()});
   tl.querySelectorAll("[data-fdel]").forEach(b=>b.onclick=()=>{if(confirm("Remove this food?"))fDel(date,b.dataset.fdel)});
   tl.querySelectorAll("[data-fadd]").forEach(b=>b.onclick=()=>{const [meal,t]=b.dataset.fadd.split("|");fOpenSheet({date,meal,t,tab:"type"})});
   tl.querySelectorAll("[data-fopt]").forEach(b=>b.onclick=()=>{const [i,kind,j,t]=b.dataset.fopt.split("|");const o=(kind==="pre"?FPRE:FPOST)[+j];
@@ -3114,7 +3155,7 @@ function fuelToday(){if(!FU||!FU.loaded)return;const {T,G,B,left}=fToday();
     $("fuelTile").innerHTML=`<div class="tl"><span>Fuel</span><span>${B?(B.partial?"burnt so far ":"burnt ")+fk(B.kcal):"Whoop burn n/a"}</span></div>
     <div class="fring"><svg width="104" height="104" viewBox="0 0 104 104" role="img" aria-label="${fk(T.kcal)} of ${fk(G.kcal)} kcal"><circle cx="52" cy="52" r="42" fill="none" stroke="rgba(17,17,17,.15)" stroke-width="11"/><circle cx="52" cy="52" r="42" fill="none" stroke="#111" stroke-width="11" stroke-linecap="round" stroke-dasharray="${(pct*C).toFixed(1)} ${C.toFixed(1)}" transform="rotate(-90 52 52)"/><text x="52" y="50" text-anchor="middle" font-size="21" font-weight="800" fill="#111" font-family="Inter">${fk(T.kcal)}</text><text x="52" y="67" text-anchor="middle" font-size="11" font-weight="700" fill="rgba(17,17,17,.62)" font-family="Inter">of ${fk(G.kcal)}</text></svg>
     <div style="flex:1"><div style="font-size:15px;font-weight:800">${left>=0?fk(left)+" kcal left":fk(-left)+" kcal over"}</div><div style="font-size:12px;font-weight:600;color:var(--ink2)">${B?`Net ${T.kcal-B.kcal>=0?"+":"−"}${fk(Math.abs(T.kcal-B.kcal))} so far`:""}</div>${fMacHtml(T,G,true)}</div></div>
-    <div class="fbtns"><button class="fbtn" data-fsnap="1" style="background:#111;color:var(--gold)">${FCAM}Snap a meal</button><button class="fbtn" data-ftype="1" style="background:rgba(17,17,17,.12);color:#111">+ Type it</button></div>`}
+    <div class="fbtns"><button class="fbtn" data-fsnap="1" style="background:#111;color:var(--gold)">${FCAM}Snap a meal</button><button class="fbtn" data-ftype="1" style="background:rgba(17,17,17,.12);color:#111">🎙 Say or type</button></div>`}
   document.querySelectorAll("[data-gofuel]").forEach(b=>b.onclick=()=>showTab("fuel"));
   document.querySelectorAll("[data-fsnap]").forEach(b=>b.onclick=()=>fOpenSheet({tab:"snap"}));
   document.querySelectorAll("[data-ftype]").forEach(b=>b.onclick=()=>fOpenSheet({tab:"type"}))}
@@ -3149,7 +3190,7 @@ function fuelTab(){if(!$("p-fuel")||!FU||!FU.loaded)return;const C=fuCoach(),T=C
   // today's log
   const tl=fDay(ymd(new Date())),TT=fTot(tl);$("fuTodayMeta").textContent=`${fk(TT.kcal)} / ${fk(T.kcal)} kcal`;
   $("fuToday").innerHTML=`<div class="flog">${tl.length?tl.map(e=>`<div class="fzi"><span>${esc(e.name)}${e.src==="ai"?' <small style="color:var(--gold)">AI</small>':""}<br><small>${e.t} · ${esc(fMealName(e.meal))} · P ${Math.round(e.p)} C ${Math.round(e.c)} F ${Math.round(e.f)}</small></span><span style="display:flex;align-items:center;gap:4px"><b>${fk(e.kcal)}</b><button class="del" data-fdel2="${e.id}" aria-label="Remove ${esc(e.name)}">✕</button></span></div>`).join(""):'<div class="empty">Nothing logged today yet.</div>'}
-    <div class="fbtns" style="margin-top:4px"><button class="fbtn" data-fsnap="1" style="background:var(--gold);color:var(--ink)">${FCAM}Snap a meal</button><button class="fbtn" data-ftype="1" style="background:var(--panel2);color:var(--text)">+ Type it</button></div></div>`;
+    <div class="fbtns" style="margin-top:4px"><button class="fbtn" data-fsnap="1" style="background:var(--gold);color:var(--ink)">${FCAM}Snap a meal</button><button class="fbtn" data-ftype="1" style="background:var(--panel2);color:var(--text)">🎙 Say or type</button></div></div>`;
   $("fuToday").querySelectorAll("[data-fdel2]").forEach(b=>b.onclick=()=>{if(confirm("Remove this food?"))fDel(ymd(new Date()),b.dataset.fdel2)});
   $("fuToday").querySelectorAll("[data-fsnap]").forEach(b=>b.onclick=()=>fOpenSheet({tab:"snap"}));
   $("fuToday").querySelectorAll("[data-ftype]").forEach(b=>b.onclick=()=>fOpenSheet({tab:"type"}));
@@ -3171,10 +3212,21 @@ function fuelRenderAll(){try{fuelToday()}catch(e){console.error(e)}try{fuelTab()
 async function fuelRefresh(){try{await fuelLoad()}catch(e){console.error(e)}fuelRenderAll()}
 
 /* ---------- add-food sheet ---------- */
-function fOpenSheet(o){o=o||{};const nm=fnow();FU.sheet={date:o.date||ymd(new Date()),meal:o.meal||fMealFor(o.t?fmin(o.t):nm),t:o.t&&o.date&&o.date!==ymd(new Date())?o.t:(o.t&&fmin(o.t)<nm?o.t:fhm(nm)),tab:o.tab||"snap",items:null,q:"",res:null,err:"",busy:"",hint:"",img:null};
+function fOpenSheet(o){o=o||{};const nm=fnow();FU.sheet={date:o.date||ymd(new Date()),meal:o.meal||fMealFor(o.t?fmin(o.t):nm),t:o.t&&o.date&&o.date!==ymd(new Date())?o.t:(o.t&&fmin(o.t)<nm?o.t:fhm(nm)),tab:o.tab||"snap",items:null,q:"",voice:"",res:null,err:"",busy:"",hint:"",img:null};
   if(!ready()){toast("Connect your vault first (⚙)");return}
   $("fSheet").classList.add("show");$("fSheet").setAttribute("aria-hidden","false");fSheetRender()}
-function fCloseSheet(){fScanStop();$("fSheet").classList.remove("show");$("fSheet").setAttribute("aria-hidden","true");FU.sheet=null}
+/* Voice logging (9 Dec 2026): Web Speech API, en-GB. Safari sends the audio to Apple for transcription.
+   If the browser has no speech recognition, the box still works with the keyboard's own dictation mic. */
+function fMicToggle(){const S=FU.sheet;if(!S)return;if(FU.rec){try{FU.rec.stop()}catch(e){}return}
+  const SR=window.SpeechRecognition||window.webkitSpeechRecognition;
+  if(!SR){S.err="Voice isn't available in this browser. Tap the box and use the 🎙 on your keyboard instead.";fSheetRender();setTimeout(()=>{const t=$("fsVoice");if(t)t.focus()},50);return}
+  const r=new SR(),before=(S.voice||"").trim();r.lang="en-GB";r.continuous=true;r.interimResults=true;
+  r.onresult=e=>{let said="";for(let i=0;i<e.results.length;i++)said+=e.results[i][0].transcript+" ";
+    S.voice=((before?before+" ":"")+said).replace(/\s+/g," ").trim();const t=$("fsVoice");if(t)t.value=S.voice};
+  r.onerror=e=>{S.err=/not-allowed|service-not-allowed/.test(e.error)?"Microphone is blocked for this page. iPhone: Settings → Apps → Safari → Microphone → Ask, or use the 🎙 on your keyboard.":e.error==="no-speech"?"Didn't hear anything. Tap the mic and try again.":e.error==="aborted"?"":"Voice stopped ("+e.error+"). Your words so far are kept."};
+  r.onend=()=>{if(FU.rec===r)FU.rec=null;if(FU.sheet&&FU.sheet.tab==="type"&&!FU.sheet.items&&!FU.sheet.busy)fSheetRender()};
+  try{r.start();FU.rec=r;S.err="";fSheetRender()}catch(e){FU.rec=null;S.err="Couldn't start the mic: "+e.message;fSheetRender()}}
+function fCloseSheet(){if(FU.rec){try{FU.rec.abort()}catch(e){}FU.rec=null}fScanStop();$("fSheet").classList.remove("show");$("fSheet").setAttribute("aria-hidden","true");FU.sheet=null}
 function fItemScaled(it){const s=it.base.g&&it.g!=null?it.g/it.base.g:1;return {kcal:it.base.kcal*s,p:it.base.p*s,c:it.base.c*s,f:it.base.f*s}}
 function fSheetRender(){const S=FU.sheet;if(!S)return;
   $("fsMeals").innerHTML=FMEALS.map(([k,l])=>`<button data-fm="${k}" class="${S.meal===k?"on":""}">${l}</button>`).join("");
@@ -3199,7 +3251,13 @@ function fSheetRender(){const S=FU.sheet;if(!S)return;
       <label class="fs-lab" for="fsHint">ADD A HINT (OPTIONAL, MAKES IT MORE ACCURATE)</label><input type="text" id="fsHint" placeholder="e.g. Nando's half chicken, spicy rice" value="${esc(S.hint)}" autocomplete="off">
       ${S.err?`<div class="fs-err">${esc(S.err)}</div>`:""}
       <div class="note">${ls.get("hud_ai_key","")?`Photo goes to Claude (${esc(fModel("photo").replace("claude-","").replace(/-/g," "))}). You check every item before it's logged.`:"Add your Claude API key in ⚙ Settings to use photos."}</div>`}
-  else if(S.tab==="type"){h=`<input type="search" id="fsQ" placeholder="Search a food, or describe a meal" value="${esc(S.q)}" autocomplete="off" enterkeyhint="search">
+  else if(S.tab==="type"){const rec=!!FU.rec;h=`<div class="fs-voice">
+        <button class="fs-mic${rec?" on":""}" id="fsMic" aria-pressed="${rec}">${rec?'<i></i>Listening… tap to stop':'🎙 Say what you ate'}</button>
+        <textarea id="fsVoice" placeholder="Tap the mic and talk it through: brands, how many, portion size, how it was cooked. You can fix any words here before sending.">${esc(S.voice||"")}</textarea>
+        <button class="fs-res fs-ai" id="fsAiVoice"><span><b>Ask Claude with what you said</b><small>Splits it into items with amounts you can edit</small></span><span class="k">AI</span></button>
+      </div>
+      <div class="fs-lab" style="margin-top:4px">OR SEARCH / TYPE</div>
+      <input type="search" id="fsQ" placeholder="Search a food, or describe a meal" value="${esc(S.q)}" autocomplete="off" enterkeyhint="search">
       ${S.q.trim()?`<button class="fs-res fs-ai" id="fsAiText"><span><b>Ask Claude: “${esc(S.q.trim())}”</b><small>Splits a meal into items with amounts you can edit</small></span><span class="k">AI</span></button>`:""}
       ${S.res===null?"":S.res.length?`<div class="fs-lab">FOOD DATABASE · OPEN FOOD FACTS (PER 100 G)</div>${S.res.map((r,i)=>`<button class="fs-res" data-fr="${i}"><span><b>${esc(r.name)}</b><small>${esc(r.brand||"")} · P ${r.p} · C ${r.c} · F ${r.f}</small></span><span class="k">${fk(r.kcal)}</span></button>`).join("")}`:'<div class="empty">No database matches. Try “Ask Claude”, or quick-add below.</div>'}
       ${S.err?`<div class="fs-err">${esc(S.err)}</div>`:""}
@@ -3224,7 +3282,12 @@ function fSheetBind(){const S=FU.sheet,B=$("fsBody");
       fSetItems(r,"ai")}catch(err){S.busy="";S.err=err.message;fSheetRender()}};
   if($("fsCam"))$("fsCam").onchange=onImg;if($("fsLib"))$("fsLib").onchange=onImg;
   if($("fsHint"))$("fsHint").oninput=e=>S.hint=e.target.value;
-  if($("fsQ")){const q=$("fsQ");let tmr;q.oninput=e=>{S.q=e.target.value;clearTimeout(tmr);tmr=setTimeout(()=>fSearch(S.q),600)};q.onkeydown=e=>{if(e.key==="Enter"){clearTimeout(tmr);fSearch(S.q)}};if(!S.items)setTimeout(()=>{if(document.activeElement!==q&&S.tab==="type"&&!S.res)q.focus()},50)}
+  if($("fsQ")){const q=$("fsQ");let tmr;q.oninput=e=>{S.q=e.target.value;clearTimeout(tmr);tmr=setTimeout(()=>fSearch(S.q),600)};q.onkeydown=e=>{if(e.key==="Enter"){clearTimeout(tmr);fSearch(S.q)}}}
+  if($("fsMic"))$("fsMic").onclick=fMicToggle;
+  if($("fsVoice"))$("fsVoice").oninput=e=>{S.voice=e.target.value};
+  if($("fsAiVoice"))$("fsAiVoice").onclick=async()=>{const t=(S.voice||"").trim();if(!t){S.err="Say (or type) what you ate first";fSheetRender();return}if(FU.rec)FU.rec.stop();
+    S.err="";S.busy="Claude is breaking that down…";fSheetRender();
+    try{fSetItems(await fAiFood([{type:"text",text:"James said this out loud (speech-to-text, so a food or brand name may be misheard: read it for what he meant, e.g. 'piper morris' = Maris Piper potatoes, 'taste the difference' = Sainsbury's premium range). Use every brand, count, portion word and cooking method he gives:\n"+t}],"text"),"ai")}catch(err){S.busy="";S.err=err.message;fSheetRender()}};
   if($("fsAiText"))$("fsAiText").onclick=async()=>{S.err="";S.busy="Claude is breaking that down…";fSheetRender();try{fSetItems(await fAiFood([{type:"text",text:"Meal described by James: "+S.q}],"text"),"ai")}catch(err){S.busy="";S.err=err.message;fSheetRender()}};
   B.querySelectorAll("[data-fr]").forEach(b=>b.onclick=()=>{const r=S.res[+b.dataset.fr],g=r.serving||100;S.items=[{name:r.name+(r.brand?` (${r.brand})`:""),g,base:{g:100,kcal:r.kcal,p:r.p,c:r.c,f:r.f}}];S.src="db";S.range=0;fSheetRender()});
   if($("fsQAdd"))$("fsQAdd").onclick=()=>{const v=id=>Math.max(0,Number(($(id)||{}).value)||0);const k=v("fsQk");if(!k){S.err="Enter the calories at least";fSheetRender();return}
