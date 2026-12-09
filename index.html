@@ -3054,7 +3054,7 @@ function fTips(T,rate,goal){const tips=[],from=new Date(Date.now()-14*864e5),day
   if(wk.length>=2&&wd.length>=3){const a=wk.reduce((s,d)=>s+d.kcal,0)/wk.length,b=wd.reduce((s,d)=>s+d.kcal,0)/wd.length;if(a-b>400&&!tooSlow)tips.push({kind:"cut",title:"Weekend evenings",why:`Fri–Sun average ${fk(a-b)} kcal more than weekdays.`})}
   const hit=days.filter(d=>d.p>=T.p*0.9).length;
   const bf=days.map(d=>fTot(fDay(d.date).filter(e=>e.meal==="breakfast")).p);const lowBf=bf.filter(p=>p<30).length;
-  if(hit/days.length<0.6)tips.push({kind:"more",title:lowBf>=days.length/2?"Protein at breakfast":"Protein",why:`You hit ${T.p} g on ${hit} of ${days.length} days.`+(lowBf>=days.length/2?` Breakfast was under 30 g on ${lowBf} of them: eggs, Greek yoghurt or a shake fix that.`:" Add a portion at your weakest meal.")});
+  if(hit/days.length<0.6)tips.push({kind:"more",title:lowBf>=days.length/2?"Protein at breakfast":"Protein",why:`You hit ${T.p} g on ${hit} of ${days.length} days.`+(lowBf>=days.length/2?` Breakfast was under 30 g on ${lowBf} of them: Greek yoghurt, smoked salmon or a protein shake fix that.`:" Add a portion at your weakest meal.")});
   if(tooSlow)tips.push({kind:"more",title:"One extra snack a day",why:`Weight isn't moving. About 300 kcal more (bagel with peanut butter, or a shake with oats) gets a lean gain going.`});
   const gymDays=days.filter(d=>{const p=(PLANDAYS||[]).find(x=>x.date===d.date);return p&&(p.blocks||[]).some(b=>!b.fixed&&/gym|1079/i.test(b.title))});
   if(gymDays.length){const fed=gymDays.filter(d=>{const p=(PLANDAYS||[]).find(x=>x.date===d.date),b=(p.blocks||[]).find(b=>!b.fixed&&/gym|1079/i.test(b.title)),s=fmin(b.start);return fDay(d.date).some(e=>fmin(e.t)<s&&fmin(e.t)>=s-180)}).length;
@@ -3103,7 +3103,7 @@ function fuCourse(tee,n,date){const per=n===18?14:14.5,on=h=>tee+Math.round((h-1
   return {menu:o.menu,wx:o.wx,name:M.name,list,water:`${L} L water · ~${sip} ml every 2 holes`,el:W.el,
     pack:`${M.holes.map(x=>x[0].replace(/ \+ 500 ml sports drink/,"")).join(" · ")} · 500 ml sports drink · ${L} L water${o.wx==="cool"?"":` · ${o.wx==="hot"?3:1} electrolyte tab${o.wx==="hot"?"s":""}`}`,
     stops:[
-    {t:tee-165,h:"2.5–3 h before",k:"Breakfast",w:"Porridge (80 g oats) with milk, banana & honey + 2–3 eggs or Greek yoghurt",y:"~100 g carbs, ~30 g protein. Coffee is fine."},
+    {t:tee-165,h:"2.5–3 h before",k:"Breakfast",w:"Porridge (80 g oats) with milk, banana & honey + 200 g Greek yoghurt or a protein shake",y:"~100 g carbs, ~30 g protein. Coffee is fine."},
     {t:tee-40,h:"Range",k:"Water",w:`${pre} ml before you tee off`,y:"Pale-yellow wee = good to go"},
     ...H.map((h,i)=>({t:on(h),h:`Hole ${h}`,k:h===10?"Turn: refill":"Food",w:M.holes[i][0],y:M.holes[i][1]+(h===10&&o.wx!=="cool"?" · electrolyte tab in the new bottle":"")})),
     {t:on(18)+45,h:"After",k:"Recovery",w:"30–40 g protein + carbs, and drink 1.5 L for every 1 kg you lost",y:`Weigh before and after a few rounds: keep the loss under ${(kg*0.02).toFixed(1)} kg (2%)`}]}}
