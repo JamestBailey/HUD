@@ -3078,11 +3078,11 @@ function fuSlots(date){const plan=(PLANDAYS||[]).find(x=>x.date===date);const bl
 /* Course fuel (rebuilt 9 Dec 2026 from the golf research, see vault 10 Golf/Playbook/Course Fuel Plan.md):
    ~35-45 g carbs an hour from the 4th tee (Japanese RCTs: 30 g/h gummies, 44 g/h sucrose kept glucose up and fatigue down),
    food every 3 holes (4, 7, 10, 13, 16), protein + carbs at the turn, water by temperature, electrolytes only when warm.
-   Three set menus so it doesn't get boring; James picks the menu and the weather on the card. */
+   Three set menus, every item from an ordinary supermarket (UK or Portugal): no specialist gummies or gels; James picks the menu and the weather on the card. */
 const CF_MENUS={
-  A:{name:"Plan A · Classic",holes:[["Banana","~25 g carbs"],["Flapjack or oat bar","~30 g"],["½ chicken or ham sandwich (white bread) + 500 ml sports drink","~25 g + 30 g carbs, ~15 g protein"],["Banana","~25 g"],["4–5 dates or a fruit pouch","~30 g fast carbs for 16–18"]]},
-  B:{name:"Plan B · Wrap & malt loaf",holes:[["2 thick slices of malt loaf","~30 g"],["Banana","~25 g"],["½ chicken wrap + 500 ml sports drink","~25 g + 30 g carbs, ~15 g protein"],["Oat bar","~30 g"],["Handful of dried mango or raisins (40 g)","~30 g fast carbs"]]},
-  C:{name:"Plan C · Bagel",holes:[["Banana","~25 g"],["Cereal bar","~25 g"],["½ bagel, peanut butter & jam + 500 ml sports drink","~30 g + 30 g carbs, ~8 g protein"],["2 rice cakes with honey","~30 g"],["Banana or 30 g jelly sweets","~25–30 g fast carbs"]]}};
+  A:{name:"Plan A · Classic",holes:[["Banana","~25 g carbs"],["Oat or cereal bar","~25–30 g"],["½ chicken or ham sandwich (white bread) + 500 ml sports drink","~25 g + 30 g carbs, ~15 g protein"],["Banana","~25 g"],["4–5 dates or a fruit pouch","~30 g fast carbs for 16–18"]]},
+  B:{name:"Plan B · Wrap & brioche",holes:[["Brioche roll or 2 slices raisin bread","~30 g"],["Banana","~25 g"],["½ chicken wrap + 500 ml sports drink","~25 g + 30 g carbs, ~15 g protein"],["Oat bar","~30 g"],["Handful of dried mango or raisins (40 g)","~30 g fast carbs"]]},
+  C:{name:"Plan C · Bagel",holes:[["Banana","~25 g"],["Cereal bar","~25 g"],["½ bagel, peanut butter & jam + 500 ml sports drink","~30 g + 30 g carbs, ~8 g protein"],["2 rice cakes with honey","~30 g"],["Banana or 3–4 dates","~25–30 g fast carbs"]]}};
 const CF_WX={cool:{name:"Under 15°C",w18:1.25,w9:0.5,el:"Not needed: water is fine. Add one tab at the turn only if you see salt marks on your cap."},
   mild:{name:"15–24°C",w18:2,w9:0.75,el:"1 tab in the bottle you fill at the turn (~300–500 mg sodium)."},
   hot:{name:"25°C+",w18:3,w9:1.25,el:"1 tab in every bottle (~300–500 mg sodium each). Start drinking from the 1st tee, don't wait to be thirsty."}};
