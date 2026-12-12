@@ -659,7 +659,7 @@ h1{font-weight:700;letter-spacing:-.03em}
 .tr-notes{background:var(--panel2);border-radius:14px;padding:12px 14px;font-size:14px;line-height:1.55;color:#d6d3cc;white-space:pre-line}
 .tr-f{display:flex;justify-content:space-between;align-items:center;gap:14px;border-left:3px solid var(--lav);background:rgba(143,209,158,.08);border-radius:0 12px 12px 0;padding:10px 14px;margin-bottom:8px}
 .tr-f b{display:block;font-size:14px}.tr-f div div{font-size:13px;color:var(--muted);margin-top:2px}
-.tr-f .btn{flex:none;min-height:40px}.tr-f .btn.in{border-color:var(--lav);color:var(--lav)}.tr-f .btn:active{transform:scale(.97)}
+.tr-pts{margin:6px 0 2px;padding-left:18px;font-size:13px;line-height:1.5}.tr-f .btn{flex:none;min-height:40px}.tr-f .btn.in{border-color:var(--lav);color:var(--lav)}.tr-f .btn:active{transform:scale(.97)}
 .tr-f .done{flex:none;font-size:12px;color:var(--faint)}
 @media(max-width:700px){.tr-kpis{grid-template-columns:repeat(2,minmax(0,1fr))}.tr-a{grid-template-columns:1fr auto auto 14px;gap:10px}.tr-a .at{display:none}.tr-tbl{font-size:12px}.tr-tbl td,.tr-tbl th{padding:6px 4px}.tr-f{flex-direction:column;align-items:stretch}}
 @media(prefers-reduced-motion:reduce){.tr-a,.tr-a .chev{transition:none}.tr-a:active{transform:none}}
@@ -2828,7 +2828,7 @@ function renderTReviews(j){TR.list=(j&&j.reviews||[]).slice().sort((a,b)=>a.star
   const area=([k,l])=>{const s=sg[k]||{},d=trN(s.event)&&trN(s.base)?s.event-s.base:null,on=TR.area===k;
     return `<button class="tr-a${on?" on":""}" data-tr-area="${k}" aria-expanded="${on}"><span class="al">${l}</span><span class="av">${trF(s.event)}</span><span class="ad ${d==null?"":d>=0?"up":"down"}">${d==null?"":trF(d)+" vs ’26"}</span><span class="at">target ${trF(s.target)}</span><span class="chev">›</span></button>
       ${on?`<div class="tr-st" style="grid-template-columns:1fr repeat(${RS.length+1},auto)"><span class="h">Key stat</span>${RS.map((_,i)=>`<span class="h r">${multi?"R"+(i+1):"This event"}</span>`).join("")}<span class="h r">Tour avg</span>${trStats(k,RS,B,r.tour_bands,r.tour_stats).map(x=>x.map((c,i)=>`<span class="${i?"r":""}${i===x.length-1?" m":""}">${c}</span>`).join("")).join("")}</div>`:""}`};
-  const focus=(r.focus||[]).map((f,i)=>`<div class="tr-f"><div><b>${esc(f.what||"")}</b>${f.why?`<div>${esc(f.why)}</div>`:""}</div>${f.status==="done"?`<span class="done">Used in week of ${esc(f.used_week||"")}</span>`:`<button class="btn${f.status==="in_plan"?" in":""}" data-tr-focus="${i}" ${TR.busy?"disabled":""}>${f.status==="in_plan"?"✓ In next week’s plan":"Add to weekly plan"}</button>`}</div>`).join("");
+  const focus=(r.focus||[]).map((f,i)=>`<div class="tr-f"><div><b>${esc(f.what||"")}</b>${(f.points||[]).length?`<ul class="tr-pts">${f.points.map(p=>`<li>${esc(p)}</li>`).join("")}</ul>`:""}${f.why?`<div><i>Why:</i> ${esc(f.why)}</div>`:""}</div>${f.status==="done"?`<span class="done">Used in week of ${esc(f.used_week||"")}</span>`:`<button class="btn${f.status==="in_plan"?" in":""}" data-tr-focus="${i}" ${TR.busy?"disabled":""}>${f.status==="in_plan"?"✓ In next week’s plan":"Add to weekly plan"}</button>`}</div>`).join("");
   el.innerHTML=`<div class="tr-top"><div><div class="tr-ev">${esc(r.event)}</div><div class="tr-sub">${esc([r.venue,r.tour].filter(Boolean).join(" · "))} · ${esc(fmtDay(new Date(r.start+"T00:00")))}${r.end&&r.end!==r.start?" – "+esc(fmtDay(new Date(r.end+"T00:00"))):""}</div></div></div>
     ${r.headline?`<div class="tr-head">${esc(r.headline)}</div>`:""}
     <div class="tr-kpis">
