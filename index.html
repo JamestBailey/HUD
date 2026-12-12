@@ -2813,9 +2813,9 @@ const trU=(x,u,d=1)=>trN(x)?x.toFixed(d)+u:"–";
 const TR_AREAS=[["ott","Off the tee"],["app","Approach"],["atg","Around the green"],["putt","Putting"]];
 const TR_BANDS=[["200plus",">200"],["160_200","160–200"],["100_160","100–160"],["40_100","40–100"]];
 /* Key stats: one column per round (R1, R2, R3…) then the PGA Tour average (set by James, 12 Dec 2026) — per band for
-   Approach (r.tour_bands), r.tour_stats for the rest; "–" where the Tour has no equivalent. rs = per-round stats; older reviews fall back to the event average. */
+   Approach (r.tour_bands), r.tour_stats for the rest (off the tee = Upgame's own PGA baseline). rs = per-round stats; older reviews fall back to the event average. */
 function trStats(k,rs,b,T,S){T=T||{};S=S||{};const row=(l,f,c)=>[l,...rs.map(f),c],pc=x=>trN(x)?Math.round(x*100)+"%":"–";
-  if(k==="ott")return [row("Fairways",s=>pc(s.fairways),pc(S.fairways)),row("Driving distance",s=>trU(s.drive_yds," yds"),trU(S.drive_yds," yds")),row("In play",s=>trP(s.in_play),"–"),row("Major misses",s=>trP(s.major_miss),"–")];
+  if(k==="ott")return [row("Fairways",s=>pc(s.fairways),pc(S.fairways)),row("Driving distance",s=>trU(s.drive_yds," yds"),trU(S.drive_yds," yds")),row("In play",s=>trP(s.in_play),pc(S.in_play)),row("Major misses",s=>trP(s.major_miss),pc(S.major_miss))];
   if(k==="app")return [...TR_BANDS.map(([x,l])=>row(`GIR ${l}`,s=>trP(s["gir_"+x]),T[x]&&trN(T[x].gir)?T[x].gir+"%":"–")),...TR_BANDS.map(([x,l])=>row(`Proximity ${l}`,s=>trU(s["prox_"+x]," ft"),T[x]&&trN(T[x].prox)?T[x].prox+" ft":"–"))];
   if(k==="atg")return [row("Up & down",s=>trP(s.up_down),pc(S.up_down)),row("Proximity after chip",s=>trU(s.atg_prox_ft," ft"),trU(S.atg_prox_ft," ft"))];
   return [row("Putts",s=>trU(s.putts,""),trU(S.putts,"")),row("3-putts",s=>trU(s.three_putts,""),trU(S.three_putts,""))]}
