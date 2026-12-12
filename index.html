@@ -2797,25 +2797,27 @@ const trP=p=>p&&p.att?`${p.made}/${p.att} · ${Math.round(p.made/p.att*100)}%`:"
 const trU=(x,u,d=1)=>trN(x)?x.toFixed(d)+u:"–";
 const TR_AREAS=[["ott","Off the tee"],["app","Approach"],["atg","Around the green"],["putt","Putting"]];
 const TR_BANDS=[["200plus",">200"],["160_200","160–200"],["100_160","100–160"],["40_100","40–100"]];
-function trStats(k,e,b){
-  if(k==="ott")return [["Fairways",trN(e.fairways)?Math.round(e.fairways*100)+"%":"–",trN(b.fairways)?Math.round(b.fairways*100)+"%":"–"],["Driving distance",trU(e.drive_yds," yds"),trU(b.drive_yds," yds")],["In play",trP(e.in_play),trP(b.in_play)],["Major misses",trP(e.major_miss),trP(b.major_miss)]];
-  if(k==="app")return [...TR_BANDS.map(([x,l])=>[`GIR ${l}`,trP(e["gir_"+x]),trP(b["gir_"+x])]),...TR_BANDS.map(([x,l])=>[`Proximity ${l}`,trU(e["prox_"+x]," ft"),trU(b["prox_"+x]," ft")])];
-  if(k==="atg")return [["Up & down",trP(e.up_down),trP(b.up_down)],["Proximity after chip",trU(e.atg_prox_ft," ft"),trU(b.atg_prox_ft," ft")]];
-  return [["Putts a round",trU(e.putts,""),trU(b.putts,"")],["3-putts a round",trU(e.three_putts,""),trU(b.three_putts,"")]]}
+/* Key stats: one column per round (R1, R2, R3…) then a comparison column — Approach vs PGA Tour average per band
+   (r.tour_bands), other areas vs the 2026 season (set by James, 12 Dec 2026). rs = per-round stats; older reviews fall back to the event average. */
+function trStats(k,rs,b,T){T=T||{};const row=(l,f,c)=>[l,...rs.map(f),c],pc=x=>trN(x)?Math.round(x*100)+"%":"–";
+  if(k==="ott")return [row("Fairways",s=>pc(s.fairways),pc(b.fairways)),row("Driving distance",s=>trU(s.drive_yds," yds"),trU(b.drive_yds," yds")),row("In play",s=>trP(s.in_play),trP(b.in_play)),row("Major misses",s=>trP(s.major_miss),trP(b.major_miss))];
+  if(k==="app")return [...TR_BANDS.map(([x,l])=>row(`GIR ${l}`,s=>trP(s["gir_"+x]),T[x]&&trN(T[x].gir)?T[x].gir+"%":"–")),...TR_BANDS.map(([x,l])=>row(`Proximity ${l}`,s=>trU(s["prox_"+x]," ft"),T[x]&&trN(T[x].prox)?T[x].prox+" ft":"–"))];
+  if(k==="atg")return [row("Up & down",s=>trP(s.up_down),trP(b.up_down)),row("Proximity after chip",s=>trU(s.atg_prox_ft," ft"),trU(b.atg_prox_ft," ft"))];
+  return [row("Putts",s=>trU(s.putts,""),trU(b.putts,"")),row("3-putts",s=>trU(s.three_putts,""),trU(b.three_putts,""))]}
 function renderTReviews(j){TR.list=(j&&j.reviews||[]).slice().sort((a,b)=>a.start<b.start?1:-1);const el=$("treview");
   if(!TR.list.length){$("trMeta2").textContent="";el.innerHTML='<div class="empty">No reviews yet. After each event, fill in the 2027 KPI sheet and tell Claude “Review &lt;event&gt;” — the review lands here and as a Word doc in 10 Golf → 2027 → Competitions → Tournament Reviews.</div>';return}
-  const r=TR.list[Math.min(TR.sel,TR.list.length-1)],sg=r.sg||{},E=(r.stats||{}).event||{},B=(r.stats||{}).base||{};
+  const r=TR.list[Math.min(TR.sel,TR.list.length-1)],sg=r.sg||{},E=(r.stats||{}).event||{},B=(r.stats||{}).base||{},RS=((r.stats||{}).rounds||[]).length?r.stats.rounds:[E],multi=RS.length>1||!!(r.stats||{}).rounds;
   $("trMeta2").innerHTML=TR.list.length>1?`<select class="gsel" id="trSel" style="padding:5px 10px;font-size:13px">${TR.list.map((x,i)=>`<option value="${i}" ${i===TR.sel?"selected":""}>${esc(x.event)} · ${esc(fmtDay(new Date(x.start+"T00:00")))}</option>`).join("")}</select>`:esc(fmtDay(new Date(r.start+"T00:00")));
   const cut=r.cut?(r.cut.made?"Made":"Missed"):"–",cutM=r.cut&&trN(r.cut.margin)?`${r.cut.margin>0?"+":r.cut.margin<0?"−":""}${Math.abs(r.cut.margin)} vs cut`:"";
   const t=sg.total||{},dT=trN(t.event)&&trN(t.base)?t.event-t.base:null;
   const area=([k,l])=>{const s=sg[k]||{},d=trN(s.event)&&trN(s.base)?s.event-s.base:null,on=TR.area===k;
     return `<button class="tr-a${on?" on":""}" data-tr-area="${k}" aria-expanded="${on}"><span class="al">${l}</span><span class="av">${trF(s.event)}</span><span class="ad ${d==null?"":d>=0?"up":"down"}">${d==null?"":trF(d)+" vs ’26"}</span><span class="at">target ${trF(s.target)}</span><span class="chev">›</span></button>
-      ${on?`<div class="tr-st"><span class="h">Key stat</span><span class="h r">This event</span><span class="h r">2026</span>${trStats(k,E,B).map(x=>`<span>${x[0]}</span><span class="r">${x[1]}</span><span class="r m">${x[2]}</span>`).join("")}</div>`:""}`};
+      ${on?`<div class="tr-st" style="grid-template-columns:1fr repeat(${RS.length+1},auto)"><span class="h">Key stat</span>${RS.map((_,i)=>`<span class="h r">${multi?"R"+(i+1):"This event"}</span>`).join("")}<span class="h r">${k==="app"?"Tour avg":"2026 avg"}</span>${trStats(k,RS,B,r.tour_bands).map(x=>x.map((c,i)=>`<span class="${i?"r":""}${i===x.length-1?" m":""}">${c}</span>`).join("")).join("")}</div>`:""}`};
   const focus=(r.focus||[]).map((f,i)=>`<div class="tr-f"><div><b>${esc(f.what||"")}</b>${f.why?`<div>${esc(f.why)}</div>`:""}</div>${f.status==="done"?`<span class="done">Used in week of ${esc(f.used_week||"")}</span>`:`<button class="btn${f.status==="in_plan"?" in":""}" data-tr-focus="${i}" ${TR.busy?"disabled":""}>${f.status==="in_plan"?"✓ In next week’s plan":"Add to weekly plan"}</button>`}</div>`).join("");
   el.innerHTML=`<div class="tr-top"><div><div class="tr-ev">${esc(r.event)}</div><div class="tr-sub">${esc([r.venue,r.tour].filter(Boolean).join(" · "))} · ${esc(fmtDay(new Date(r.start+"T00:00")))}${r.end&&r.end!==r.start?" – "+esc(fmtDay(new Date(r.end+"T00:00"))):""}</div></div></div>
     ${r.headline?`<div class="tr-head">${esc(r.headline)}</div>`:""}
     <div class="tr-kpis">
-      <div class="tr-k"><span>Finish</span><b>${esc(r.position||"–")}</b><small>${r.rounds?r.rounds.map(x=>x.score??"–").join(" · "):""}</small></div>
+      <div class="tr-k"><span>Finish</span><b>${esc(r.position||"–")}</b><small>${r.rounds?r.rounds.map(x=>trN(x.to_par)?(x.to_par===0?"E":(x.to_par>0?"+":"")+x.to_par):(x.score??"–")).join(" · "):""}</small></div>
       <div class="tr-k"><span>Cut</span><b>${cut}</b><small>${esc(cutM)}</small></div>
       <div class="tr-k"><span>Vs field avg</span><b>${trN(r.vs_field_avg)?trF(r.vs_field_avg,1):"–"}</b><small>a round</small></div>
       <div class="tr-k"><span>Strokes gained</span><b>${trF(t.event)}</b><small class="${dT==null?"":dT>=0?"up":"down"}">${dT==null?"":trF(dT)+" vs 2026"}</small> <small>· target ${trF(t.target)}</small></div>
