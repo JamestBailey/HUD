@@ -2797,13 +2797,13 @@ const trP=p=>p&&p.att?`${p.made}/${p.att} · ${Math.round(p.made/p.att*100)}%`:"
 const trU=(x,u,d=1)=>trN(x)?x.toFixed(d)+u:"–";
 const TR_AREAS=[["ott","Off the tee"],["app","Approach"],["atg","Around the green"],["putt","Putting"]];
 const TR_BANDS=[["200plus",">200"],["160_200","160–200"],["100_160","100–160"],["40_100","40–100"]];
-/* Key stats: one column per round (R1, R2, R3…) then a comparison column — Approach vs PGA Tour average per band
-   (r.tour_bands), other areas vs the 2026 season (set by James, 12 Dec 2026). rs = per-round stats; older reviews fall back to the event average. */
-function trStats(k,rs,b,T){T=T||{};const row=(l,f,c)=>[l,...rs.map(f),c],pc=x=>trN(x)?Math.round(x*100)+"%":"–";
-  if(k==="ott")return [row("Fairways",s=>pc(s.fairways),pc(b.fairways)),row("Driving distance",s=>trU(s.drive_yds," yds"),trU(b.drive_yds," yds")),row("In play",s=>trP(s.in_play),trP(b.in_play)),row("Major misses",s=>trP(s.major_miss),trP(b.major_miss))];
+/* Key stats: one column per round (R1, R2, R3…) then the PGA Tour average (set by James, 12 Dec 2026) — per band for
+   Approach (r.tour_bands), r.tour_stats for the rest; "–" where the Tour has no equivalent. rs = per-round stats; older reviews fall back to the event average. */
+function trStats(k,rs,b,T,S){T=T||{};S=S||{};const row=(l,f,c)=>[l,...rs.map(f),c],pc=x=>trN(x)?Math.round(x*100)+"%":"–";
+  if(k==="ott")return [row("Fairways",s=>pc(s.fairways),pc(S.fairways)),row("Driving distance",s=>trU(s.drive_yds," yds"),trU(S.drive_yds," yds")),row("In play",s=>trP(s.in_play),"–"),row("Major misses",s=>trP(s.major_miss),"–")];
   if(k==="app")return [...TR_BANDS.map(([x,l])=>row(`GIR ${l}`,s=>trP(s["gir_"+x]),T[x]&&trN(T[x].gir)?T[x].gir+"%":"–")),...TR_BANDS.map(([x,l])=>row(`Proximity ${l}`,s=>trU(s["prox_"+x]," ft"),T[x]&&trN(T[x].prox)?T[x].prox+" ft":"–"))];
-  if(k==="atg")return [row("Up & down",s=>trP(s.up_down),trP(b.up_down)),row("Proximity after chip",s=>trU(s.atg_prox_ft," ft"),trU(b.atg_prox_ft," ft"))];
-  return [row("Putts",s=>trU(s.putts,""),trU(b.putts,"")),row("3-putts",s=>trU(s.three_putts,""),trU(b.three_putts,""))]}
+  if(k==="atg")return [row("Up & down",s=>trP(s.up_down),pc(S.up_down)),row("Proximity after chip",s=>trU(s.atg_prox_ft," ft"),trU(S.atg_prox_ft," ft"))];
+  return [row("Putts",s=>trU(s.putts,""),trU(S.putts,"")),row("3-putts",s=>trU(s.three_putts,""),trU(S.three_putts,""))]}
 function renderTReviews(j){TR.list=(j&&j.reviews||[]).slice().sort((a,b)=>a.start<b.start?1:-1);const el=$("treview");
   if(!TR.list.length){$("trMeta2").textContent="";el.innerHTML='<div class="empty">No reviews yet. After each event, fill in the 2027 KPI sheet and tell Claude “Review &lt;event&gt;” — the review lands here and as a Word doc in 10 Golf → 2027 → Competitions → Tournament Reviews.</div>';return}
   const r=TR.list[Math.min(TR.sel,TR.list.length-1)],sg=r.sg||{},E=(r.stats||{}).event||{},B=(r.stats||{}).base||{},RS=((r.stats||{}).rounds||[]).length?r.stats.rounds:[E],multi=RS.length>1||!!(r.stats||{}).rounds;
@@ -2812,7 +2812,7 @@ function renderTReviews(j){TR.list=(j&&j.reviews||[]).slice().sort((a,b)=>a.star
   const t=sg.total||{},dT=trN(t.event)&&trN(t.base)?t.event-t.base:null;
   const area=([k,l])=>{const s=sg[k]||{},d=trN(s.event)&&trN(s.base)?s.event-s.base:null,on=TR.area===k;
     return `<button class="tr-a${on?" on":""}" data-tr-area="${k}" aria-expanded="${on}"><span class="al">${l}</span><span class="av">${trF(s.event)}</span><span class="ad ${d==null?"":d>=0?"up":"down"}">${d==null?"":trF(d)+" vs ’26"}</span><span class="at">target ${trF(s.target)}</span><span class="chev">›</span></button>
-      ${on?`<div class="tr-st" style="grid-template-columns:1fr repeat(${RS.length+1},auto)"><span class="h">Key stat</span>${RS.map((_,i)=>`<span class="h r">${multi?"R"+(i+1):"This event"}</span>`).join("")}<span class="h r">${k==="app"?"Tour avg":"2026 avg"}</span>${trStats(k,RS,B,r.tour_bands).map(x=>x.map((c,i)=>`<span class="${i?"r":""}${i===x.length-1?" m":""}">${c}</span>`).join("")).join("")}</div>`:""}`};
+      ${on?`<div class="tr-st" style="grid-template-columns:1fr repeat(${RS.length+1},auto)"><span class="h">Key stat</span>${RS.map((_,i)=>`<span class="h r">${multi?"R"+(i+1):"This event"}</span>`).join("")}<span class="h r">Tour avg</span>${trStats(k,RS,B,r.tour_bands,r.tour_stats).map(x=>x.map((c,i)=>`<span class="${i?"r":""}${i===x.length-1?" m":""}">${c}</span>`).join("")).join("")}</div>`:""}`};
   const focus=(r.focus||[]).map((f,i)=>`<div class="tr-f"><div><b>${esc(f.what||"")}</b>${f.why?`<div>${esc(f.why)}</div>`:""}</div>${f.status==="done"?`<span class="done">Used in week of ${esc(f.used_week||"")}</span>`:`<button class="btn${f.status==="in_plan"?" in":""}" data-tr-focus="${i}" ${TR.busy?"disabled":""}>${f.status==="in_plan"?"✓ In next week’s plan":"Add to weekly plan"}</button>`}</div>`).join("");
   el.innerHTML=`<div class="tr-top"><div><div class="tr-ev">${esc(r.event)}</div><div class="tr-sub">${esc([r.venue,r.tour].filter(Boolean).join(" · "))} · ${esc(fmtDay(new Date(r.start+"T00:00")))}${r.end&&r.end!==r.start?" – "+esc(fmtDay(new Date(r.end+"T00:00"))):""}</div></div></div>
     ${r.headline?`<div class="tr-head">${esc(r.headline)}</div>`:""}
