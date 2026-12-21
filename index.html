@@ -1516,7 +1516,12 @@ const COMP_ROWS={"40 - 100yds":[
   ["8i","P6",163],
   ["7i","P5-P6",163],["7i","P6",173],
   ["6i","P5-P6",175],["6i","P6",186],
-  ["5i","P5-P6",190],["5i","P6",197]]};
+  ["5i","P5-P6",190],["5i","P6",197]],
+  /* >200 set by James 21 Dec 2026 (4i P5-P6 195 kept though under 200; 3W has no position on its GC3 files, shown as P6 = stock full swing) */
+  ">200yds":[
+  ["4i","P5-P6",195],["4i","P6",206],
+  ["2i","Bullet",209],["2i","P6",226],
+  ["3W","P6",248]]};
 for(const k in COMP_ROWS)COMP_ROWS[k]=COMP_ROWS[k].map(([club,pos,yds])=>({club,pos,yds}));
 const COMP_CLUBS={"100 - 160yds":["50°","PW","9i","8i"],"160 - 200yds":["8i","7i","6i","5i"],">200yds":["4i","2i","3W"]};
 /* 9 holes on the plan that day → strokes gained by area (Upgame, vs PGA Tour) → Drill Spreadsheet → 9 Hole Practice */
