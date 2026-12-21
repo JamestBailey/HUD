@@ -1495,8 +1495,8 @@ const SHOT_STYLES=["Stock","Draw","Stock","Bullet","Stock","Bomb","Stock","Fairw
 /* where the 10 Shot Drill was hit (set 3 Dec 2026): James picks it each time; goes to the Drill Spreadsheet Venue row and the drill log */
 const SHOT_VENUES=["Driffield","The Oaks"];
 /* drills whose score goes into the Drill Spreadsheet */
-/* Completion Yardage Book table (set by James, 21 Dec 2026): one row per club, Position + Yds + Attempts. Bands not listed keep the single attempts box. */
-const COMP_CLUBS={"40 - 100yds":["58°","54°","50°"],"100 - 160yds":["50°","PW","9i","8i"],"160 - 200yds":["8i","7i","6i","5i"]};
+/* Completion Yardage Book table (set by James, 21 Dec 2026): one row per club, Position + Yds + Attempts. Every band has a table (>200yds added 21 Dec 2026). */
+const COMP_CLUBS={"40 - 100yds":["58°","54°","50°"],"100 - 160yds":["50°","PW","9i","8i"],"160 - 200yds":["8i","7i","6i","5i"],">200yds":["4i","2i","3W"]};
 /* 9 holes on the plan that day → strokes gained by area (Upgame, vs PGA Tour) → Drill Spreadsheet → 9 Hole Practice */
 function holes9(d){const p=(PLANDAYS||[]).find(x=>x.date===d);return !!p&&(p.blocks||[]).some(b=>!b.fixed&&/\b9\s*holes?\b/i.test(b.title))}
 const sgF=v=>v==null?"":(+v>0?"+":"")+v;
