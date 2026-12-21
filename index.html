@@ -692,6 +692,10 @@ h1{font-weight:700;letter-spacing:-.03em}
 .ptab.sh .pth,.ptab.sh .ptr{grid-template-columns:14px 56px 1.2fr 1fr 1fr 40px;gap:4px}
 .ptab.sh .sst{font-size:11px;font-weight:800;color:var(--muted);line-height:1.15}.ptab.sh .ptr input{font-size:16px;padding:9px 1px;letter-spacing:-.03em}
 .ptab.cm .pth,.ptab.cm .ptr{grid-template-columns:40px 1.1fr 1fr 1fr;gap:6px}
+.ptab.cf .sst{align-self:center;line-height:1}
+.ptab.cm .cfv{font-size:14px;font-variant-numeric:tabular-nums;text-align:center;align-self:center}
+.ptab.cf .pth,.ptab.cf .ptr{grid-template-columns:44px 1fr 1fr 1.1fr}
+.ptab.cf .ptr.cbrk{border-top:1px solid var(--line2);padding-top:6px;margin-top:2px}
 .ptab.cm .sst{font-size:13px;font-weight:800;color:var(--muted);text-align:center}
 .ptr input:focus{outline:2px solid var(--gold);border-color:transparent}
 .shv{display:flex;align-items:center;gap:6px;margin:0 0 10px}.shv .shvl{font-size:12px;font-weight:800;color:var(--muted);margin-right:2px}
@@ -1496,7 +1500,12 @@ const SHOT_STYLES=["Stock","Draw","Stock","Bullet","Stock","Bomb","Stock","Fairw
 const SHOT_VENUES=["Driffield","The Oaks"];
 /* drills whose score goes into the Drill Spreadsheet */
 /* Completion Yardage Book table (set by James, 21 Dec 2026): one row per club, Position + Yds + Attempts. Every band has a table (>200yds added 21 Dec 2026). */
-const COMP_CLUBS={"40 - 100yds":["58°","54°","50°"],"100 - 160yds":["50°","PW","9i","8i"],"160 - 200yds":["8i","7i","6i","5i"],">200yds":["4i","2i","3W"]};
+/* Fixed rows (club + position + target yds printed, only Attempts typed) — targets from Wedge Characteristics - Combined.xlsx "Target" column. 40-100 set by James 21 Dec 2026: every position up to 100yds for 58°, 54°, 50°. */
+const COMP_ROWS={"40 - 100yds":[
+  ["58°","P3",42],["58°","P3-P4",50],["58°","P4",58],["58°","P4-P5",66],["58°","P5",74],["58°","P5-P6",82],["58°","P6",90],
+  ["54°","P3",50],["54°","P3-P4",60],["54°","P4",70],["54°","P4-P5",80],["54°","P5",90],["54°","P5-P6",100],
+  ["50°","P3",52],["50°","P3-P4",63],["50°","P4",74],["50°","P4-P5",85],["50°","P5",96]].map(([club,pos,yds])=>({club,pos,yds}))};
+const COMP_CLUBS={"100 - 160yds":["50°","PW","9i","8i"],"160 - 200yds":["8i","7i","6i","5i"],">200yds":["4i","2i","3W"]};
 /* 9 holes on the plan that day → strokes gained by area (Upgame, vs PGA Tour) → Drill Spreadsheet → 9 Hole Practice */
 function holes9(d){const p=(PLANDAYS||[]).find(x=>x.date===d);return !!p&&(p.blocks||[]).some(b=>!b.fixed&&/\b9\s*holes?\b/i.test(b.title))}
 const sgF=v=>v==null?"":(+v>0?"+":"")+v;
@@ -1508,6 +1517,7 @@ function resultSpec(k,d){const [sec,task]=String(k).split("::").map(x=>(x||"").t
   if(sec==="playing"&&task==="holes")return holes9(d||DSEL)?SG9:null;
   const att=v=>`${v} attempt${+v===1?"":"s"}`;
   if(/yds/.test(sec)){
+    if(/^completion yardage book/.test(task)&&COMP_ROWS[sec])return {table:{kind:"comp",fixed:COMP_ROWS[sec]},fields:[],fmt:v=>att(v&&typeof v==="object"?v.total:v),word:"attempts"};
     if(/^completion yardage book/.test(task)&&COMP_CLUBS[sec])return {table:{kind:"comp",clubs:COMP_CLUBS[sec]},fields:[],fmt:v=>att(v&&typeof v==="object"?v.total:v),word:"attempts"};
     if(/^completion yardage book/.test(task))return {single:true,fields:[{id:"v",label:"Attempts to complete",type:"int",ph:"e.g. 14"}],fmt:att,word:"attempts"};
     if(/^strokes gained yardage book/.test(task))return {single:true,fields:[{id:"v",label:"Strokes gained",type:"sg",ph:"e.g. 2.5"}],fmt:v=>`SG ${+v>0?"+":""}${v}`,word:"strokes gained"};
@@ -2908,7 +2918,8 @@ function resvCache(){try{const a=resvAll();let ch=false;   // copy scores loaded
 function resvDel(d,k){const a=resvAll();delete a[rdKey(d,k)];ls.set(RV,JSON.stringify(a))}
 function valsFromV(spec,v){const vals={};let neg=false;
   if(spec.single){const f=spec.fields[0];const n=Number(v);if(f.type==="sg"&&n<0){neg=true;vals[f.id]=String(-n)}else vals[f.id]=String(v??"");return {vals,neg}}
-  if(spec.table&&spec.table.kind==="comp"){vals.rows=[];const cl=spec.table.clubs;((v&&v.rows)||[]).forEach(p=>{const i=cl.indexOf(p.club);if(i>=0)vals.rows[i]={pos:p.pos||"",yds:p.yds==null?"":String(p.yds),att:p.att==null?"":String(p.att)}})}
+  if(spec.table&&spec.table.kind==="comp"&&spec.table.fixed){vals.rows=[];const fx=spec.table.fixed;((v&&v.rows)||[]).forEach(p=>{const i=fx.findIndex(f=>f.club===p.club&&f.pos===p.pos);if(i>=0)vals.rows[i]={att:p.att==null?"":String(p.att)}})}
+  else if(spec.table&&spec.table.kind==="comp"){vals.rows=[];const cl=spec.table.clubs;((v&&v.rows)||[]).forEach(p=>{const i=cl.indexOf(p.club);if(i>=0)vals.rows[i]={pos:p.pos||"",yds:p.yds==null?"":String(p.yds),att:p.att==null?"":String(p.att)}})}
   else if(spec.table&&spec.table.kind==="shot"){vals.rows=[];(v.shots||[]).forEach(p=>{vals.rows[(p.n||1)-1]={yds:p.yds==null?"":String(p.yds),curve:p.curve||"",lr:p.lr||"",ok:p.ok}})}
   else if(spec.table){vals.rows=[];(v.putts||[]).forEach(p=>{vals.rows[(p.n||1)-1]={feel:p.feel==null?"":String(p.feel),real:p.real==null?"":String(p.real),ft:p.ft==null?"":String(p.ft),holed:p.holed}})}
   for(const f of spec.fields)if(v&&v[f.id]!=null)vals[f.id]=String(v[f.id]);
@@ -2956,7 +2967,13 @@ function ptCollect(spec){if(spec.table.kind==="comp")return cmCollect(spec);if(s
   return {out:{feel:avg(fe),real:avg(re),holed:putts.filter(p=>p.holed===true).length,putts}}}
 /* Completion Yardage Book table: club printed; Position, Yds and Attempts filled in. Position and Yds carry over from last time for each club. */
 const CM_LAST="hud_comp_last";
-function cmHtml(spec){const cl=spec.table.clubs;const rows=ENTRY.vals.rows=ENTRY.vals.rows||[];
+function cfHtml(spec){const fx=spec.table.fixed;const rows=ENTRY.vals.rows=ENTRY.vals.rows||[];let prev="";
+  return `<div class="ptab cm cf" role="table" aria-label="Club and position">
+    <div class="pth" role="row"><span>Club</span><span>Position</span><span>Yds</span><span>Attempts</span></div>
+    ${fx.map((f,i)=>{const r=rows[i]||{};const brk=prev&&prev!==f.club?" cbrk":"";prev=f.club;return `<div class="ptr${brk}" role="row" data-r="${i}"><span class="sst">${esc(f.club)}</span><span class="cfv">${esc(f.pos)}</span><span class="cfv">${f.yds}</span>
+      <input data-c="att" type="text" inputmode="numeric" autocomplete="off" value="${esc(r.att||"")}" aria-label="${esc(f.club)} ${esc(f.pos)} ${f.yds} yards attempts"></div>`}).join("")}
+    <div class="ptsum" id="ptSum"></div></div><div class="rhint" style="margin:-2px 0 8px">Type the attempts it took for each one. Leave a row blank if you didn't hit it. Saved on this phone as you type.</div>`}
+function cmHtml(spec){if(spec.table.fixed)return cfHtml(spec);const cl=spec.table.clubs;const rows=ENTRY.vals.rows=ENTRY.vals.rows||[];
   if(!ENTRY.viewing&&!rows.some(r=>r&&(r.att||r.pos||r.yds))){let last={};try{last=JSON.parse(ls.get(CM_LAST,"{}"))||{}}catch(e){}
     cl.forEach((c,i)=>{const l=last[c];if(l)rows[i]={pos:l.pos||"",yds:l.yds==null?"":String(l.yds),att:""}})}
   return `<div class="ptab cm" role="table" aria-label="Club by club">
@@ -2966,9 +2983,15 @@ function cmHtml(spec){const cl=spec.table.clubs;const rows=ENTRY.vals.rows=ENTRY
       <input data-c="yds" type="text" inputmode="decimal" autocomplete="off" value="${esc(r.yds||"")}" aria-label="${esc(c)} yardage">
       <input data-c="att" type="text" inputmode="numeric" autocomplete="off" value="${esc(r.att||"")}" aria-label="${esc(c)} attempts"></div>`}).join("")}
     <div class="ptsum" id="ptSum"></div></div><div class="rhint" style="margin:-2px 0 8px">Position like <b>P5</b> or <b>P5-P6</b>. Position and Yds stay from last time; change them if today's are different. Saved on this phone as you type.</div>`}
-function cmSum(spec){const rows=ENTRY.vals.rows||[];const a=rows.map(r=>r&&parseInt(r.att,10)).filter(x=>Number.isInteger(x)&&x>0);
-  const el=$("ptSum");if(el)el.innerHTML=`<span>Clubs done <b>${a.length} / ${spec.table.clubs.length}</b></span><span>Total attempts <b>${a.length?a.reduce((x,y)=>x+y,0):"–"}</b></span>`}
-function cmCollect(spec){const cl=spec.table.clubs,rows=ENTRY.vals.rows||[];const out=[];
+function cmSum(spec){const n=spec.table.fixed?spec.table.fixed.length:spec.table.clubs.length;const rows=ENTRY.vals.rows||[];const a=rows.map(r=>r&&parseInt(r.att,10)).filter(x=>Number.isInteger(x)&&x>0);
+  const el=$("ptSum");if(el)el.innerHTML=`<span>${spec.table.fixed?"Rows":"Clubs"} done <b>${a.length} / ${n}</b></span><span>Total attempts <b>${a.length?a.reduce((x,y)=>x+y,0):"–"}</b></span>`}
+function cfCollect(spec){const fx=spec.table.fixed,rows=ENTRY.vals.rows||[];const out=[];
+  for(let i=0;i<fx.length;i++){const attS=String((rows[i]||{}).att??"").trim();if(attS==="")continue;
+    const att=Number(attS);if(!Number.isInteger(att)||att<1||att>999)return {err:`${fx[i].club} ${fx[i].pos}: attempts, a whole number 1 or more`};
+    out.push({club:fx[i].club,pos:fx[i].pos,yds:fx[i].yds,att})}
+  if(!out.length)return {err:"Enter the attempts for at least one row"};
+  return {out:{total:out.reduce((a,r)=>a+r.att,0),rows:out}}}
+function cmCollect(spec){if(spec.table.fixed)return cfCollect(spec);const cl=spec.table.clubs,rows=ENTRY.vals.rows||[];const out=[];
   for(let i=0;i<cl.length;i++){const o=rows[i]||{};const pos=String(o.pos||"").trim().toUpperCase().replace(/\s+/g,"").replace(/[–—]/g,"-");
     const yds=shYds(o.yds),attS=String(o.att??"").trim();
     if(pos&&!/^P\d+(-P?\d+)?$/.test(pos))return {err:`${cl[i]}: position like P5 or P5-P6`};
