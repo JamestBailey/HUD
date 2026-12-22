@@ -3089,6 +3089,9 @@ function fBurn(date){const d=((FU.whoop&&FU.whoop.days)||[]).find(x=>x.date===da
 function fBurnAvg(n){const v=[];for(let i=1;i<=n;i++){const b=fBurn(ymd(new Date(Date.now()-i*864e5)));if(b&&!b.partial)v.push(b.kcal)}return v.length>=3?v.reduce((a,b)=>a+b,0)/v.length:null}
 function fKg(){const W=WEIGHTS||[];return W.length?W.at(-1).kg:null}
 function fGoal(){return (FU.coach&&FU.coach.goal)||ls.get("hud_fuel_goal","lean_gain")}
+/* A day only counts in averages and the coach's sums from FULL_DAY kcal logged (raised from 1,000, 22 Dec 2026: half-logged days skewed them). Keep in step with the vault: Claude Rules → Fuel, Daily Plan Rules → Fuel. */
+const FULL_DAY=1800;
+const fSyncT=()=>{const d=new Date((FU.whoop&&FU.whoop.updated)||NaN);return isNaN(d)?"":ymd(d)===ymd(new Date())?`${pad(d.getHours())}:${pad(d.getMinutes())}`:fmtDay(d)};
 const FGOALS={lose:{label:"Lose",rate:-0.35,add:-400},hold:{label:"Hold weight",rate:0,add:0},lean_gain:{label:"Lean gain",rate:0.25,add:275}};
 
 /* ---------- load / save ---------- */
@@ -3114,7 +3117,7 @@ function fAdd(date,entry){(FU.log.days[date]=FU.log.days[date]||[]).push(entry);
 function fDel(date,id){FU.del.add(id);FU.log.days[date]=(FU.log.days[date]||[]).filter(e=>e.id!==id);if(!FU.log.days[date].length)delete FU.log.days[date];fuelRenderAll();fuelSave()}
 
 /* ---------- coach: weight trend vs intake ---------- */
-function fCompleteDays(from,to){const out=[];for(let t=+day0(from);t<=+day0(to);t+=864e5){const d=ymd(new Date(t)),tot=fTot(fDay(d));if(tot.kcal>=1000&&d!==ymd(new Date()))out.push({date:d,...tot})}return out}
+function fCompleteDays(from,to){const out=[];for(let t=+day0(from);t<=+day0(to);t+=864e5){const d=ymd(new Date(t)),tot=fTot(fDay(d));if(tot.kcal>=FULL_DAY&&d!==ymd(new Date()))out.push({date:d,...tot})}return out}
 function fSlope(pts){if(pts.length<2)return null;const xs=pts.map(p=>p.x),ys=pts.map(p=>p.y),mx=xs.reduce((a,b)=>a+b)/xs.length,my=ys.reduce((a,b)=>a+b)/ys.length;
   let n=0,d=0;xs.forEach((x,i)=>{n+=(x-mx)*(ys[i]-my);d+=(x-mx)**2});return d?n/d:null}
 function fuCoach(){
@@ -3132,7 +3135,7 @@ function fuCoach(){
     res.headline=c.headline;res.detail=c.detail;res.tips=c.tips||[];res.fromFile=true;res.ok=true;return res}
   const intake=days.length?days.reduce((a,d)=>a+d.kcal,0)/days.length:null;
   if(!ok){res.headline=`Learning your numbers: ${days.length}/${need.days} full days logged, ${W.length}/${need.w} weigh-ins.`;
-    res.detail=`Until then your target is your Whoop burn ${G.add>=0?"plus":"minus"} ${Math.abs(G.add)} kcal (${G.label.toLowerCase()}). A day counts once it has at least 1,000 kcal logged, so log everything, snacks and drinks too.`;
+    res.detail=`Until then your target is your Whoop burn ${G.add>=0?"plus":"minus"} ${Math.abs(G.add)} kcal (${G.label.toLowerCase()}). A day counts once it has at least ${fk(FULL_DAY)} kcal logged, so log everything, snacks and drinks too.`;
     res.tips=fTips(res.targets,null,goal);return res}
   const t0=new Date(W[0].date+"T00:00").getTime(),slope=fSlope(W.map(w=>({x:(new Date(w.date+"T00:00").getTime()-t0)/864e5,y:w.kg})));
   const rate=slope*7,maint=intake-slope*7700;const burnD=burn!=null?burn-maint:null;
@@ -3278,26 +3281,26 @@ function fuelTab(){if(!$("p-fuel")||!FU||!FU.loaded)return;const C=fuCoach(),T=C
   $("fuCoach").querySelectorAll("[data-goal]").forEach(b=>b.onclick=()=>{ls.set("hud_fuel_goal",b.dataset.goal);if(FU.coach)FU.coach.goal=b.dataset.goal;fuelRenderAll();toast("Goal: "+FGOALS[b.dataset.goal].label)});
   // in vs out
   const n=FU.range,dates=Array.from({length:n},(_,i)=>ymd(new Date(Date.now()-(n-1-i)*864e5)));
-  const data=dates.map(d=>({d,in:fTot(fDay(d)).kcal,out:(fBurn(d)||{}).kcal||0,partial:d===ymd(new Date())}));
+  const data=dates.map(d=>({d,in:fTot(fDay(d)).kcal,out:(fBurn(d)||{}).kcal||0,partial:d===ymd(new Date()),bp:!!(fBurn(d)||{}).partial}));
   const mx=Math.max(1000,...data.map(x=>Math.max(x.in,x.out)));
   const L=["S","M","T","W","T","F","S"];
   $("fuRange").innerHTML=`<span class="frng">${[7,14,30].map(k=>`<button data-frng="${k}" class="${k===n?"on":""}">${k} days</button>`).join("")}</span>`;
   if(FU.sel&&!dates.includes(FU.sel))FU.sel=null;
-  $("fuChart").innerHTML=`<div class="fbars${FU.sel?" has-sel":""}">${data.map((x,i)=>{const net=x.in&&x.out?x.in-x.out:null,dt=new Date(x.d+"T00:00");
+  $("fuChart").innerHTML=`<div class="fbars${FU.sel?" has-sel":""}">${data.map((x,i)=>{const net=x.in&&x.out&&!x.partial&&!x.bp?x.in-x.out:null,dt=new Date(x.d+"T00:00");
     return `<button type="button" class="fd${FU.sel===x.d?" on":""}" data-fsel="${x.d}" aria-pressed="${FU.sel===x.d}" aria-label="${fmtDay(dt)}: ${fk(x.in)} eaten, ${fk(x.out)} burnt"><span class="nt" style="color:${net==null?"var(--faint)":net<0?"var(--lav)":"var(--now)"}">${n<=14&&net!=null?(net>0?"+":"−")+fk(Math.abs(net)):""}</span><div class="bx2"><i style="height:${x.in/mx*100}%;background:var(--gold);${x.partial?"opacity:.5;":""}animation-delay:${i*25}ms"></i><i style="height:${x.out/mx*100}%;background:var(--text);${x.partial?"opacity:.5;":""}animation-delay:${i*25+60}ms"></i></div><span class="dl">${n<=14?L[dt.getDay()]+" "+dt.getDate():i%5===0?dt.getDate():""}</span></button>`}).join("")}</div>
     <div id="fuSel"></div>
     <div class="flg"><span><i style="background:var(--gold)"></i>Eaten</span><span><i style="background:var(--text)"></i>Burnt (Whoop)</span><span>Today faded: still in progress</span></div>
-    ${(()=>{const full=data.filter(x=>!x.partial&&x.in>=1000);if(!full.length)return `<div class="note">Averages appear once you've logged a full day (1,000+ kcal).</div>`;const ai=full.reduce((a,x)=>a+x.in,0)/full.length,bo=full.filter(x=>x.out);const ao=bo.length?bo.reduce((a,x)=>a+x.out,0)/bo.length:null;
-      return `<div class="fsum"><div><span>AVG IN</span><b>${fk(ai)}</b></div><div><span>AVG BURNT</span><b>${ao?fk(ao):"–"}</b></div><div><span>AVG NET</span><b style="color:${ao&&ai-ao<0?"var(--lav)":"var(--now)"}">${ao?(ai-ao>=0?"+":"−")+fk(Math.abs(ai-ao)):"–"}</b></div></div><div class="note">${full.length} full day${full.length===1?"":"s"} in this range.</div>`})()}`;
+    ${(()=>{const full=data.filter(x=>!x.partial&&x.in>=FULL_DAY);if(!full.length)return `<div class="note">Averages appear once you've logged a full day (${fk(FULL_DAY)}+ kcal).</div>`;const ai=full.reduce((a,x)=>a+x.in,0)/full.length,bo=full.filter(x=>x.out&&!x.bp),an=bo.length?bo.reduce((a,x)=>a+x.in-x.out,0)/bo.length:null;const ao=bo.length?bo.reduce((a,x)=>a+x.out,0)/bo.length:null;
+      return `<div class="fsum"><div><span>AVG IN</span><b>${fk(ai)}</b></div><div><span>AVG BURNT</span><b>${ao?fk(ao):"–"}</b></div><div><span>AVG NET</span><b style="color:${an==null?"var(--faint)":an<0?"var(--lav)":"var(--now)"}">${an!=null?(an>=0?"+":"−")+fk(Math.abs(an)):"–"}</b></div></div><div class="note">${full.length} full day${full.length===1?"":"s"} in this range (${fk(FULL_DAY)}+ kcal logged).</div>`})()}`;
   $("fuChart").parentElement.querySelectorAll("[data-frng]").forEach(b=>b.onclick=()=>{FU.range=+b.dataset.frng;fuelTab()});
   // tap a day → calories eaten vs burnt for that day (tap again to close)
   const fuSel=()=>{const el=$("fuSel"),x=data.find(y=>y.d===FU.sel);if(!el)return;
     if(!x){el.innerHTML=`<div class="note" style="margin-top:8px">Tap a day for calories eaten vs burnt.</div>`;return}
-    const dt=new Date(x.d+"T00:00"),net=x.in&&x.out?x.in-x.out:null,tg=fTot(fDay(x.d)),vsT=x.in?x.in-T.kcal:null;
-    el.innerHTML=`<div class="fsel"><div class="fsh"><span>${fmtDay(dt)}</span><small>${x.partial?"today, so far":x.in&&x.in<1000?"partly logged":""}</small></div>
+    const dt=new Date(x.d+"T00:00"),net=x.in&&x.out&&!x.partial&&!x.bp?x.in-x.out:null,tg=fTot(fDay(x.d)),vsT=x.in?x.in-T.kcal:null;
+    el.innerHTML=`<div class="fsel"><div class="fsh"><span>${fmtDay(dt)}</span><small>${x.partial?"today, so far":x.in&&x.in<FULL_DAY?"partly logged":""}</small></div>
       <div class="fsg"><div><span>EATEN</span><b style="color:var(--gold)">${x.in?fk(x.in):"–"}</b></div><div><span>BURNT</span><b>${x.out?fk(x.out):"–"}</b></div>
       <div><span>NET</span><b style="color:${net==null?"var(--faint)":net<0?"var(--lav)":"var(--now)"}">${net==null?"–":(net>=0?"+":"−")+fk(Math.abs(net))}</b></div></div>
-      <div class="fsn">${!x.in?"Nothing logged this day.":`${Math.round(tg.p)} g protein · ${Math.round(tg.c)} g carbs · ${Math.round(tg.f)} g fat · ${fk(Math.abs(vsT))} ${vsT>=0?"over":"under"} your ${fk(T.kcal)} target`}${x.out?"":" · no Whoop burn for this day"}</div></div>`};
+      <div class="fsn">${!x.in?"Nothing logged this day.":`${Math.round(tg.p)} g protein · ${Math.round(tg.c)} g carbs · ${Math.round(tg.f)} g fat · ${fk(Math.abs(vsT))} ${vsT>=0?"over":"under"} your ${fk(T.kcal)} target`}${x.out?"":" · no Whoop burn for this day"}${x.partial?" · net shows once the day is finished":""}</div></div>`};
   fuSel();
   $("fuChart").querySelectorAll("[data-fsel]").forEach(b=>b.onclick=()=>{FU.sel=FU.sel===b.dataset.fsel?null:b.dataset.fsel;
     $("fuChart").querySelectorAll("[data-fsel]").forEach(o=>{const on=o.dataset.fsel===FU.sel;o.classList.toggle("on",on);o.setAttribute("aria-pressed",on)});
@@ -3311,7 +3314,7 @@ function fuelTab(){if(!$("p-fuel")||!FU||!FU.loaded)return;const C=fuCoach(),T=C
   const tl=fDay(ymd(new Date())),TT=fTot(tl);$("fuTodayMeta").textContent=`target ${fk(T.kcal)} kcal`;
   const left=T.kcal-TT.kcal,tb=fBurn(ymd(new Date())),nl=tl.slice().reverse(),
     row=e=>`<div class="fzi"><span>${esc(e.name)}${e.src==="ai"?' <small style="color:var(--gold)">AI</small>':""}<br><small>${e.t} · ${esc(fMealName(e.meal))} · P ${Math.round(e.p)} C ${Math.round(e.c)} F ${Math.round(e.f)}</small></span><span style="display:flex;align-items:center;gap:4px"><b>${fk(e.kcal)}</b><button class="del" data-fdel2="${e.id}" aria-label="Remove ${esc(e.name)}">✕</button></span></div>`;
-  $("fuToday").innerHTML=`<div class="fnow"><div><span>EATEN</span><b>${fk(TT.kcal)}</b><small>kcal</small></div><div><span>${left>=0?"LEFT":"OVER"}</span><b style="color:${left>=0?"var(--gold)":"var(--now)"}">${fk(Math.abs(left))}</b><small>kcal</small></div></div><div class="fio">${tb?fk(tb.kcal)+" kcal burnt so far (Whoop)":"No Whoop burn yet"}</div>
+  $("fuToday").innerHTML=`<div class="fnow"><div><span>EATEN</span><b>${fk(TT.kcal)}</b><small>kcal</small></div><div><span>${left>=0?"LEFT":"OVER"}</span><b style="color:${left>=0?"var(--gold)":"var(--now)"}">${fk(Math.abs(left))}</b><small>kcal</small></div></div><div class="fio">${tb?fk(tb.kcal)+" kcal burnt"+(fSyncT()?` as of ${fSyncT()}`:" so far")+" (Whoop)":"No Whoop burn yet"}</div>
     ${fMacHtml(TT,T,false)}
     <div class="fbtns" style="margin:0 0 12px"><button class="fbtn" data-fsnap="1" style="background:var(--gold);color:var(--ink)">${FCAM}Snap a meal</button><button class="fbtn" data-ftype="1" style="background:var(--panel2);color:var(--text)">🎙 Say or type</button></div>
     <div class="flog">${nl.length?nl.slice(0,3).map(row).join(""):'<div class="empty">Nothing logged today yet.</div>'}</div>
@@ -3322,7 +3325,7 @@ function fuelTab(){if(!$("p-fuel")||!FU||!FU.loaded)return;const C=fuCoach(),T=C
   $("fuToday").querySelectorAll("[data-ftype]").forEach(b=>b.onclick=()=>fOpenSheet({tab:"type"}));
   // weight vs intake, by week
   const W=WEIGHTS||[],wk=[];for(let i=7;i>=0;i--){const mon=new Date(gWeekStart(new Date(Date.now()-i*7*864e5)));const ds=Array.from({length:7},(_,j)=>ymd(new Date(mon.getTime()+j*864e5)));
-    const full=ds.map(d=>fTot(fDay(d)).kcal).filter(k=>k>=1000);const ws=W.filter(w=>ds.includes(w.date)).map(w=>w.kg);
+    const full=ds.map(d=>fTot(fDay(d)).kcal).filter(k=>k>=FULL_DAY);const ws=W.filter(w=>ds.includes(w.date)).map(w=>w.kg);
     wk.push({mon,kcal:full.length?full.reduce((a,b)=>a+b,0)/full.length:null,kg:ws.length?ws.reduce((a,b)=>a+b,0)/ws.length:null,n:ws.length})}
   const kgs=wk.filter(x=>x.kg).map(x=>x.kg);
   if(!kgs.length){$("fuWeight").innerHTML='<div class="empty">No weigh-ins yet. Mon, Wed and Fri mornings have a weigh-in box on Today.</div>';}
