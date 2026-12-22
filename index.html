@@ -874,6 +874,21 @@ body[data-tab=today] #fuelFab,body[data-tab=fuel] #fuelFab{display:grid}
 .flog{display:flex;flex-direction:column;gap:8px}
 .flog .fzi{background:var(--panel2)}
 
+/* Fuel tab order (22 Dec 2026): today first, then coach, then trends */
+.fnow{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.fnow>div{padding:12px 14px;border-radius:14px;background:var(--panel2);white-space:nowrap}
+.fnow span{display:block;font-size:11px;font-weight:800;letter-spacing:.1em;color:var(--muted);margin-bottom:4px}
+.fnow b{font-size:38px;font-weight:800;letter-spacing:-.045em;line-height:1;font-variant-numeric:tabular-nums}
+.fnow small{font-size:13px;font-weight:700;margin-left:5px;color:var(--muted)}
+#fuToday .fio{font-size:12px;font-weight:600;color:var(--muted);margin-top:8px}
+#fuToday .fmac{gap:10px;margin:14px 0}#fuToday .fmac b{font-size:18px}#fuToday .fmac b small{font-size:12px}#fuToday .fmac i{height:7px}#fuToday .fmac span{font-size:10px}
+.fmore summary{list-style:none;cursor:pointer;font-size:13px;font-weight:700;color:var(--muted);min-height:44px;display:flex;align-items:center;justify-content:center}
+.fmore summary::-webkit-details-marker{display:none}.fmore[open] .flog{margin-top:0}
+.fcoach .fset{margin-top:12px}.fcoach .fset summary{cursor:pointer;font-size:13px;font-weight:800;min-height:44px;display:flex;align-items:center;justify-content:space-between;list-style:none;border-top:1px solid rgba(17,17,17,.15)}
+.fcoach .fset summary::-webkit-details-marker{display:none}.fcoach .fset summary::after{content:"+";font-size:20px}.fcoach .fset[open] summary::after{content:"−"}
+.fcoach .fset .fct{margin-top:4px}
+#fuWeight svg{display:block;max-width:760px;margin:0 auto}
+
 /* ===== Add-food sheet ===== */
 .fsheet{position:fixed;inset:0;z-index:60;background:rgba(0,0,0,.55);opacity:0;pointer-events:none;transition:opacity .25s}
 .fsheet.show{opacity:1;pointer-events:auto}
@@ -1020,11 +1035,11 @@ body[data-tab=today] #fuelFab,body[data-tab=fuel] #fuelFab{display:grid}
 
   <main class="panel" id="p-fuel">
     <div class="grid">
-      <section class="card c12 fcoach" id="fuCoach"><div class="empty">Loading…</div></section>
+      <section class="card c5"><div class="ch"><span class="ct">Today</span><span class="cm" id="fuTodayMeta"></span></div><div id="fuToday"></div></section>
+      <section class="card c7 fcoach" id="fuCoach"><div class="empty">Loading…</div></section>
       <section class="card c7"><div class="ch"><span class="ct">Calories in vs burnt</span><span class="cm" id="fuRange"></span></div><div id="fuChart"></div></section>
-      <section class="card c5"><div class="ch"><span class="ct">Today's log</span><span class="cm" id="fuTodayMeta"></span></div><div id="fuToday"></div></section>
-      <section class="card c7"><div class="ch"><span class="ct">Macros per day</span><span class="cm">protein · carbs · fat</span></div><div id="fuMacros"></div></section>
-      <section class="card c5"><div class="ch"><span class="ct">Weight vs intake</span><span class="cm">by week</span></div><div id="fuWeight"></div></section>
+      <section class="card c5"><div class="ch"><span class="ct">Macros per day</span><span class="cm">protein · carbs · fat</span></div><div id="fuMacros"></div></section>
+      <section class="card c12"><div class="ch"><span class="ct">Weight vs intake</span><span class="cm">by week</span></div><div id="fuWeight"></div></section>
     </div>
   </main>
 
@@ -3253,11 +3268,13 @@ function fuelToday(){if(!FU||!FU.loaded)return;const {T,G,B,left}=fToday();
 function fuelTab(){if(!$("p-fuel")||!FU||!FU.loaded)return;const C=fuCoach(),T=C.targets,goal=fGoal();
   const tipCol={cut:["CUT BACK","var(--now)"],more:["HAVE MORE","var(--lav)"],keep:["KEEP","var(--blue)"]};
   $("fuCoach").innerHTML=`<div class="ch"><span class="ct">${C.fromFile?"Weekly coach":"Coach"}</span><span class="cm">${C.ok?`${C.have.days} days · ${C.have.w} weigh-ins`:"learning"}</span></div>
+    <div class="ftips" style="margin:0 0 16px">${(C.tips||[]).map(t=>{const [l,c]=tipCol[t.kind]||tipCol.keep;return `<div class="ftip"><span class="tg" style="color:${c}">${l}</span><b>${esc(t.title)}</b><span>${esc(t.why)}</span></div>`}).join("")}</div>
     <div class="fch">${esc(C.headline)}</div><div class="fcd">${esc(C.detail||"")}</div>
+    <details class="fset"${FU.open.coach?" open":""}><summary>Targets and goal</summary>
     <div class="fct"><div><span>CALORIES</span><b>${fk(T.kcal)}</b></div><div><span>PROTEIN</span><b>${T.p} g</b></div><div><span>CARBS</span><b>${T.c} g</b></div><div><span>FAT</span><b>${T.f} g</b></div></div>
     <div class="cm" style="margin-top:6px">Targets from ${esc(T.src)}</div>
-    <div class="fgoal"><span>Goal</span>${Object.entries(FGOALS).map(([k,g])=>`<button data-goal="${k}" class="${k===goal?"on":""}">${g.label}</button>`).join("")}</div>
-    <div class="ftips">${(C.tips||[]).map(t=>{const [l,c]=tipCol[t.kind]||tipCol.keep;return `<div class="ftip"><span class="tg" style="color:${c}">${l}</span><b>${esc(t.title)}</b><span>${esc(t.why)}</span></div>`}).join("")}</div>`;
+    <div class="fgoal"><span>Goal</span>${Object.entries(FGOALS).map(([k,g])=>`<button data-goal="${k}" class="${k===goal?"on":""}">${g.label}</button>`).join("")}</div></details>`;
+  $("fuCoach").querySelector(".fset").ontoggle=e=>{FU.open.coach=e.target.open};
   $("fuCoach").querySelectorAll("[data-goal]").forEach(b=>b.onclick=()=>{ls.set("hud_fuel_goal",b.dataset.goal);if(FU.coach)FU.coach.goal=b.dataset.goal;fuelRenderAll();toast("Goal: "+FGOALS[b.dataset.goal].label)});
   // in vs out
   const n=FU.range,dates=Array.from({length:n},(_,i)=>ymd(new Date(Date.now()-(n-1-i)*864e5)));
@@ -3291,9 +3308,15 @@ function fuelTab(){if(!$("p-fuel")||!FU||!FU.loaded)return;const C=fuCoach(),T=C
     const tk=x.p*4+x.c*4+x.f*9||1,sc=x.kcal/mk*100;return `<div class="fmrow"><span class="lb">${L[dt.getDay()]} ${dt.getDate()}</span><span class="st">${["p","c","f"].map(k=>`<i style="width:${(x[k]*(k==="f"?9:4)/tk*sc).toFixed(1)}%;background:${FC[k]}"></i>`).join("")}</span><span class="vv"><b style="color:${x.p>=T.p*0.9?"var(--lav)":"var(--text)"}">${Math.round(x.p)}</b> · ${Math.round(x.c)} · ${Math.round(x.f)} g</span></div>`}).join("")+
     `<div class="flg"><span><i style="background:${FC.p}"></i>Protein</span><span><i style="background:${FC.c}"></i>Carbs</span><span><i style="background:${FC.f}"></i>Fat</span><span style="color:var(--lav)">green = protein target hit</span></div>`;
   // today's log
-  const tl=fDay(ymd(new Date())),TT=fTot(tl);$("fuTodayMeta").textContent=`${fk(TT.kcal)} / ${fk(T.kcal)} kcal`;
-  $("fuToday").innerHTML=`<div class="flog">${tl.length?tl.map(e=>`<div class="fzi"><span>${esc(e.name)}${e.src==="ai"?' <small style="color:var(--gold)">AI</small>':""}<br><small>${e.t} · ${esc(fMealName(e.meal))} · P ${Math.round(e.p)} C ${Math.round(e.c)} F ${Math.round(e.f)}</small></span><span style="display:flex;align-items:center;gap:4px"><b>${fk(e.kcal)}</b><button class="del" data-fdel2="${e.id}" aria-label="Remove ${esc(e.name)}">✕</button></span></div>`).join(""):'<div class="empty">Nothing logged today yet.</div>'}
-    <div class="fbtns" style="margin-top:4px"><button class="fbtn" data-fsnap="1" style="background:var(--gold);color:var(--ink)">${FCAM}Snap a meal</button><button class="fbtn" data-ftype="1" style="background:var(--panel2);color:var(--text)">🎙 Say or type</button></div></div>`;
+  const tl=fDay(ymd(new Date())),TT=fTot(tl);$("fuTodayMeta").textContent=`target ${fk(T.kcal)} kcal`;
+  const left=T.kcal-TT.kcal,tb=fBurn(ymd(new Date())),nl=tl.slice().reverse(),
+    row=e=>`<div class="fzi"><span>${esc(e.name)}${e.src==="ai"?' <small style="color:var(--gold)">AI</small>':""}<br><small>${e.t} · ${esc(fMealName(e.meal))} · P ${Math.round(e.p)} C ${Math.round(e.c)} F ${Math.round(e.f)}</small></span><span style="display:flex;align-items:center;gap:4px"><b>${fk(e.kcal)}</b><button class="del" data-fdel2="${e.id}" aria-label="Remove ${esc(e.name)}">✕</button></span></div>`;
+  $("fuToday").innerHTML=`<div class="fnow"><div><span>EATEN</span><b>${fk(TT.kcal)}</b><small>kcal</small></div><div><span>${left>=0?"LEFT":"OVER"}</span><b style="color:${left>=0?"var(--gold)":"var(--now)"}">${fk(Math.abs(left))}</b><small>kcal</small></div></div><div class="fio">${tb?fk(tb.kcal)+" kcal burnt so far (Whoop)":"No Whoop burn yet"}</div>
+    ${fMacHtml(TT,T,false)}
+    <div class="fbtns" style="margin:0 0 12px"><button class="fbtn" data-fsnap="1" style="background:var(--gold);color:var(--ink)">${FCAM}Snap a meal</button><button class="fbtn" data-ftype="1" style="background:var(--panel2);color:var(--text)">🎙 Say or type</button></div>
+    <div class="flog">${nl.length?nl.slice(0,3).map(row).join(""):'<div class="empty">Nothing logged today yet.</div>'}</div>
+    ${nl.length>3?`<details class="fmore"${FU.open.log?" open":""}><summary>${nl.length-3} earlier today</summary><div class="flog">${nl.slice(3).map(row).join("")}</div></details>`:""}`;
+  {const m=$("fuToday").querySelector(".fmore");if(m)m.ontoggle=e=>{FU.open.log=e.target.open}}
   $("fuToday").querySelectorAll("[data-fdel2]").forEach(b=>b.onclick=()=>{if(confirm("Remove this food?"))fDel(ymd(new Date()),b.dataset.fdel2)});
   $("fuToday").querySelectorAll("[data-fsnap]").forEach(b=>b.onclick=()=>fOpenSheet({tab:"snap"}));
   $("fuToday").querySelectorAll("[data-ftype]").forEach(b=>b.onclick=()=>fOpenSheet({tab:"type"}));
