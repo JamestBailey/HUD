@@ -3385,7 +3385,7 @@ function fSheetBind(){const S=FU.sheet,B=$("fsBody");
       fSetItems(r,"ai")}catch(err){S.busy="";S.err=err.message;fSheetRender()}};
   if($("fsCam"))$("fsCam").onchange=onImg;if($("fsLib"))$("fsLib").onchange=onImg;
   if($("fsHint"))$("fsHint").oninput=e=>S.hint=e.target.value;
-  if($("fsQ")){const q=$("fsQ");let tmr;q.oninput=e=>{S.q=e.target.value;clearTimeout(tmr);tmr=setTimeout(()=>fSearch(S.q),600)};q.onkeydown=e=>{if(e.key==="Enter"){clearTimeout(tmr);fSearch(S.q)}}}
+  if($("fsQ")){const q=$("fsQ");let tmr;q.oninput=e=>{S.q=e.target.value;clearTimeout(tmr);tmr=setTimeout(()=>fSearch(S.q),800)};q.onkeydown=e=>{if(e.key==="Enter"){clearTimeout(tmr);fSearch(S.q)}}}
   if($("fsMic"))$("fsMic").onclick=fMicToggle;
   if($("fsVoice"))$("fsVoice").oninput=e=>{S.voice=e.target.value};
   if($("fsAiVoice"))$("fsAiVoice").onclick=async()=>{const t=(S.voice||"").trim();if(!t){S.err="Say (or type) what you ate first";fSheetRender();return}if(FU.rec)FU.rec.stop();
@@ -3412,16 +3412,26 @@ function fToItems(r){return (r.items||[]).map(x=>({name:String(x.name||"Item"),g
 function fSetItems(r,src){const S=FU.sheet;if(!S)return;S.busy="";S.items=fToItems(r);S.src=src;S.range=Math.max(10,Math.min(40,+r.range_pct||20));if(!S.items.length)S.err=r.summary||"Claude couldn't find any food in that. Try a clearer photo or a hint.";fSheetRender()}
 
 /* ---------- Open Food Facts ---------- */
-const OFF="https://world.openfoodfacts.org";
-function fOffItem(p){const n=p.nutriments||{};const kcal=n["energy-kcal_100g"]!=null?+n["energy-kcal_100g"]:n["energy_100g"]!=null?+n["energy_100g"]/4.184:null;if(kcal==null||!p.product_name)return null;
-  const rd=v=>Math.round((+v||0)*10)/10;return {name:p.product_name,brand:(p.brands||"").split(",")[0],kcal:Math.round(kcal),p:rd(n.proteins_100g),c:rd(n.carbohydrates_100g),f:rd(n.fat_100g),serving:+p.serving_quantity||null}}
-async function fSearch(q){const S=FU.sheet;q=(q||"").trim();if(!S||q.length<2)return;S.err="";
-  try{const r=await fetch(`${OFF}/cgi/search.pl?search_terms=${encodeURIComponent(q)}&search_simple=1&action=process&json=1&page_size=15&sort_by=unique_scans_n&fields=product_name,brands,nutriments,serving_quantity`);
-    if(!r.ok)throw new Error("Food database error "+r.status);const j=await r.json();if(FU.sheet!==S||S.q.trim()!==q)return;
-    S.res=(j.products||[]).map(fOffItem).filter(Boolean).slice(0,10)}catch(e){S.res=[];S.err="Couldn't reach the food database: "+e.message}
+/* Search uses Open Food Facts' dedicated search service. Don't go back to world…/cgi/search.pl: it allows 10 searches a minute and answers 503 past that (22 Dec 2026). */
+const OFF="https://world.openfoodfacts.org",OFFS="https://search.openfoodfacts.org/search",OFFC=new Map();
+const OFF_DOWN="The food database is busy or down. Try again in a minute, or use Ask Claude or Quick add.";
+function fOffBrand(b){b=String((Array.isArray(b)?b[0]:String(b||"").split(",")[0])||"").replace(/^[a-z]{2}:/,"").trim();return b&&b===b.toLowerCase()?b.replace(/-/g," ").replace(/(^|\s)\S/g,c=>c.toUpperCase()):b}
+function fOffItem(p){const n=p.nutriments||{};const kj=n["energy-kj_100g"]!=null?n["energy-kj_100g"]:n["energy_100g"];const kcal=n["energy-kcal_100g"]!=null?+n["energy-kcal_100g"]:kj!=null?+kj/4.184:null;if(kcal==null||!p.product_name)return null;
+  const rd=v=>Math.round((+v||0)*10)/10;return {name:p.product_name,brand:fOffBrand(p.brands),kcal:Math.round(kcal),p:rd(n.proteins_100g),c:rd(n.carbohydrates_100g),f:rd(n.fat_100g),serving:+p.serving_quantity||null}}
+async function fOffGet(url){for(let i=0;;i++){let r=null;const ac=new AbortController(),tm=setTimeout(()=>ac.abort(),8000);
+    try{r=await fetch(url,{signal:ac.signal});if(r.ok||r.status===404)return await r.json()}catch(e){r=null}finally{clearTimeout(tm)}
+    if(i||(r&&r.status<500))throw new Error(OFF_DOWN);await new Promise(s=>setTimeout(s,1200))}}
+async function fOffSearch(q){const key=q.toLowerCase();if(OFFC.has(key))return OFFC.get(key);
+  const get=async x=>((await fOffGet(`${OFFS}?q=${encodeURIComponent(x)}&langs=en&page_size=40&fields=product_name,brands,nutriments,serving_quantity`)).hits||[]).map(fOffItem).filter(Boolean);
+  let l=await get(q+' countries:"en:united-kingdom"');if(l.length<5)try{l=l.concat(await get(q))}catch(e){if(!l.length)throw e}
+  const seen=new Set();l=l.filter(x=>{const k=[x.name,x.brand,x.kcal].join("|").toLowerCase();return !seen.has(k)&&seen.add(k)}).slice(0,10);OFFC.set(key,l);return l}
+async function fSearch(q){const S=FU.sheet;q=(q||"").trim();if(!S||q.length<3)return;S.err="";
+  const c=q.replace(/[^\p{L}\p{N}%.,'’\s]/gu," ").replace(/\b(AND|OR|NOT|TO)\b/g,w=>w.toLowerCase()).replace(/\s+/g," ").trim();if(!c)return;
+  const old=()=>FU.sheet!==S||S.q.trim()!==q;
+  try{const l=await fOffSearch(c);if(old())return;S.res=l}catch(e){if(old())return;S.res=null;S.err=e.message}
   const a=document.activeElement&&document.activeElement.id==="fsQ";fSheetRender();if(a&&$("fsQ")){const q2=$("fsQ");q2.focus();q2.setSelectionRange(q2.value.length,q2.value.length)}}
 async function fBarcode(code){const S=FU.sheet;if(!S||!code)return;fScanStop();S.err="";S.busy="Looking up "+code+"…";fSheetRender();
-  try{const r=await fetch(`${OFF}/api/v2/product/${code}.json?fields=product_name,brands,nutriments,serving_quantity`);const j=await r.json();const it=j&&j.product?fOffItem(j.product):null;
+  try{const j=await fOffGet(`${OFF}/api/v2/product/${code}.json?fields=product_name,brands,nutriments,serving_quantity`);const it=j&&j.product?fOffItem(j.product):null;
     if(!it)throw new Error("That barcode isn't in Open Food Facts yet. Use Type or Snap instead.");
     S.busy="";S.items=[{name:it.name+(it.brand?` (${it.brand})`:""),g:it.serving||100,base:{g:100,kcal:it.kcal,p:it.p,c:it.c,f:it.f}}];S.src="barcode";S.range=0;fSheetRender()}
   catch(e){S.busy="";S.err=e.message;fSheetRender()}}
