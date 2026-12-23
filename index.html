@@ -699,7 +699,7 @@ h1{font-weight:700;letter-spacing:-.03em}
 .ptab.cm .sst{font-size:13px;font-weight:800;color:var(--muted);text-align:center}
 .ptr input:focus{outline:2px solid var(--gold);border-color:transparent}
 .shv{display:flex;align-items:center;gap:6px;margin:0 0 10px}.shv .shvl{font-size:12px;font-weight:800;color:var(--muted);margin-right:2px}
-.shv button{flex:1;min-height:40px;border-radius:10px;border:1px solid var(--line2);background:#222;color:var(--muted);font:700 14px Inter,sans-serif}
+.shv button{flex:1;min-width:0;padding:0 4px;min-height:40px;border-radius:10px;border:1px solid var(--line2);background:#222;color:var(--muted);font:700 14px Inter,sans-serif}
 .shv button.on{background:var(--gold);border-color:var(--gold);color:#111}
 .phb{min-height:42px;border-radius:10px;border:1px solid var(--line2);background:#222;color:var(--faint);font:800 17px Inter,sans-serif;cursor:pointer;transition:background .2s,color .2s}
 .phb.y{background:var(--lav);border-color:var(--lav);color:var(--ink)}.phb.n{background:rgba(255,138,101,.16);border-color:rgba(255,138,101,.5);color:#ff8a65}
@@ -1511,8 +1511,9 @@ function obBadge(){let b=document.getElementById("obBadge");const o=obGet();
 window.addEventListener("online",()=>{if(obGet())saveTicks()});
 /* Off the Tee 10 Shot Drill (Driver / 3W / 2i): shot styles in order, as on James's printed sheet */
 const SHOT_STYLES=["Stock","Draw","Stock","Bullet","Stock","Bomb","Stock","Fairway Finder","Stock","Bullet"];
-/* where the 10 Shot Drill was hit (set 3 Dec 2026): James picks it each time; goes to the Drill Spreadsheet Venue row and the drill log */
-const SHOT_VENUES=["Driffield","The Oaks"];
+/* where the 10 Shot Drill was hit (set 3 Dec 2026; Amendoeira added 23 Dec 2026 for Portugal): James picks it each time. The drill log keeps the venue;
+   the Drill Spreadsheet Venue row gets the ball type (Driffield = Pro V1, The Oaks / Amendoeira = Range balls) */
+const SHOT_VENUES=["Driffield","The Oaks","Amendoeira"];
 /* drills whose score goes into the Drill Spreadsheet */
 /* Completion Yardage Book table (set by James, 21 Dec 2026): one row per club, Position + Yds + Attempts. Every band has a table (>200yds added 21 Dec 2026). */
 /* Fixed rows (club + position + target yds printed, only Attempts typed) — targets from Wedge Characteristics - Combined.xlsx "Target" column. 40-100 set by James 21 Dec 2026: every position up to 100yds for 58°, 54°, 50°. */
@@ -3062,7 +3063,7 @@ function shCollect(spec){const rows=ENTRY.vals.rows||[];const shots=[];
     if(Number.isNaN(p.lr))return {err:`Shot ${r+1}: L/R like 6L, 2R or 0`};
     if(p.yds!=null||p.curve!=null||p.lr!=null||p.ok!=null)shots.push(Object.assign({n:r+1,style:SHOT_STYLES[r]},p))}
   if(!shots.length)return {err:"Enter at least one shot"};
-  const venue=ENTRY.vals.venue;if(!SHOT_VENUES.includes(venue))return {err:"Pick the venue: Driffield or The Oaks"};
+  const venue=ENTRY.vals.venue;if(!SHOT_VENUES.includes(venue))return {err:"Pick the venue: Driffield, The Oaks or Amendoeira"};
   return {out:{hits:shots.filter(p=>p.ok===true).length,venue,shots}}}
 
 
